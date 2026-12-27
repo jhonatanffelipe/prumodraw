@@ -12,21 +12,21 @@ Feito sobre o [Excalidraw](https://github.com/excalidraw/excalidraw), com outra 
 
 ### Android
 
-1. Baixe o [Prumodraw-0.4.0.apk](https://github.com/jhonatanffelipe/prumodraw/raw/download/Prumodraw-0.4.0.apk) (2 MB) no aparelho.
+1. Baixe o [Prumodraw-Android.apk](https://github.com/jhonatanffelipe/prumodraw/releases/latest/download/Prumodraw-Android.apk) (2 MB) no aparelho.
 2. Abra o arquivo e permita a instalação de fontes desconhecidas.
 
 Requisitos: Android 8 ou superior e Android System WebView 90 ou mais novo. A única permissão é a de internet, usada só para o Google Drive.
 
 ### Windows
 
-1. Baixe o [Prumodraw-0.4.0-Windows.exe](https://github.com/jhonatanffelipe/prumodraw/raw/download-desktop/Prumodraw-0.4.0-Windows.exe) (95 MB) e abra. Não pede administrador.
+1. Baixe o [Prumodraw-Windows.exe](https://github.com/jhonatanffelipe/prumodraw/releases/latest/download/Prumodraw-Windows.exe) (95 MB) e abra. Não pede administrador.
 2. O app não tem assinatura paga. Se o Windows avisar, clique em **Mais informações** e depois em **Executar assim mesmo**.
 
 Requisito: Windows 10 ou superior, de 64 bits.
 
 ### macOS
 
-1. Baixe o arquivo do seu Mac: [chip Apple](https://github.com/jhonatanffelipe/prumodraw/raw/download-desktop/Prumodraw-0.4.0-Mac-Apple.tar.xz) (82 MB) ou [Intel](https://github.com/jhonatanffelipe/prumodraw/raw/download-desktop/Prumodraw-0.4.0-Mac-Intel.tar.xz) (91 MB).
+1. Baixe o arquivo do seu Mac: [chip Apple](https://github.com/jhonatanffelipe/prumodraw/releases/latest/download/Prumodraw-Mac-Apple.tar.xz) (82 MB) ou [Intel](https://github.com/jhonatanffelipe/prumodraw/releases/latest/download/Prumodraw-Mac-Intel.tar.xz) (91 MB).
 2. Abra o arquivo e arraste o **Prumodraw** para a pasta **Aplicativos**.
 3. Abra o app. O macOS vai recusar, porque ele não passou pela verificação da Apple. Em **Ajustes do Sistema > Privacidade e Segurança**, clique em **Abrir Mesmo Assim**. É só na primeira vez.
 
@@ -131,6 +131,10 @@ Sem `CHAVE` e `SENHA`, o APK sai com uma assinatura de teste, que não atualiza 
 ## Gerar para Windows e macOS
 
 `scripts/desktop.sh` gera os três arquivos em um Linux. O que instalar antes está no começo do script; os detalhes, em [`desktop`](desktop).
+
+## Publicar uma versão
+
+Envie os instaladores prontos para os ramos `download` e `download-desktop` e, em **Actions > Publicar release**, toque em **Run workflow**. Depois, apague os dois ramos. O que cada um guarda está em [`release.sh`](scripts/release.sh).
 
 ## Licença
 
