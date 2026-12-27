@@ -3,7 +3,7 @@ import { criar, gravarDesenho, lerDesenho, mudar, mudarDesenho, ouvirMudanca, ve
 import { ajustar, baixar, criarPasta, enviar, listar, PASTA, PrecisaEntrar, SemRede, ver as verRemoto, type Remoto } from './drive';
 import { igual, juntar, retrato, type Base, type Peca } from './juntar';
 import { plataforma } from './plataforma';
-import { recolorir } from './temas';
+import { eAntigo, recolorir, temaDoApp } from './temas';
 
 interface Item { rid: string; md5: string; nome: string; pasta: string | null; base: Base }
 interface Memoria { email: string; raiz: { id: string; nome: string } | null; itens: Record<string, Item>; pastas: Record<string, string> }
@@ -128,7 +128,10 @@ async function passada() {
       // Confere de novo na hora de enviar: outro aparelho pode ter salvo durante esta passada.
       if (mudouAqui && !mudouLa) atual = await verRemoto(f.id);
       if (atual.md5Checksum !== it.md5) {
-        const R = partes(await baixar(f.id)), tema = L.prumodraw?.tema, deLa = recolorir(R.elements as any[], R.prumodraw?.tema, tema) as Peca[];
+        // O que ainda está num tema antigo passa para o de agora antes de juntar; o que vem de fora nunca vai para um antigo.
+        const R = partes(await baixar(f.id)), antes = L.prumodraw?.tema, tema = eAntigo(antes) ? temaDoApp(acervo().config.tema).id : antes;
+        if (tema !== antes) Object.assign(L, { elements: recolorir(L.elements as any[], antes, tema), prumodraw: { ...L.prumodraw, tema } });
+        const deLa = recolorir(R.elements as any[], R.prumodraw?.tema, tema) as Peca[];
         const els = juntar(L.elements, deLa, it.base), usados = new Set(els.map(e => (e as any).fileId).filter(Boolean));
         const novo = JSON.stringify({ ...L, elements: els, files: Object.fromEntries(Object.entries({ ...R.files, ...L.files }).filter(([k]) => usados.has(k))) });
         await gravarDesenho(id, novo);

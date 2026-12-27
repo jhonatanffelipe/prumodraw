@@ -1,32 +1,32 @@
-<p align="center"><img src="docs/icone.png" width="120" alt="Ícone do Prumodraw"></p>
+<p align="center"><img src="docs/icone-prumo.png" width="120" alt="Ícone do Prumodraw"></p>
 
 # Prumodraw
 
 Desenho à mão, fluxogramas e anotações em cima de imagens, no Android, no Windows e no macOS.
 
-![Fluxograma com as formas ligadas](docs/prints/02-fluxograma.png)
+![Fluxograma com as formas ligadas](docs/telas/02-fluxograma.png)
 
-Feito sobre o [Excalidraw](https://github.com/excalidraw/excalidraw), com outra interface: ferramentas ao alcance do polegar, seis temas e os desenhos sincronizados pelo seu Google Drive.
+Feito sobre o [Excalidraw](https://github.com/excalidraw/excalidraw), com outra interface: controles que flutuam sobre a folha, tema claro e escuro, e os desenhos sincronizados pelo seu Google Drive.
 
 ## Instalar
 
 ### Android
 
-1. Baixe o [Prumodraw.apk](https://github.com/jhonatanffelipe/prumodraw/raw/download/Prumodraw.apk) (2 MB) no aparelho.
+1. Baixe o [Prumodraw-0.4.0.apk](https://github.com/jhonatanffelipe/prumodraw/raw/download/Prumodraw-0.4.0.apk) (2 MB) no aparelho.
 2. Abra o arquivo e permita a instalação de fontes desconhecidas.
 
 Requisitos: Android 8 ou superior e Android System WebView 90 ou mais novo. A única permissão é a de internet, usada só para o Google Drive.
 
 ### Windows
 
-1. Baixe o [Prumodraw-Windows.exe](https://github.com/jhonatanffelipe/prumodraw/raw/download-desktop/Prumodraw-Windows.exe) (95 MB) e abra. Não pede administrador.
+1. Baixe o [Prumodraw-0.4.0-Windows.exe](https://github.com/jhonatanffelipe/prumodraw/raw/download-desktop/Prumodraw-0.4.0-Windows.exe) (95 MB) e abra. Não pede administrador.
 2. O app não tem assinatura paga. Se o Windows avisar, clique em **Mais informações** e depois em **Executar assim mesmo**.
 
 Requisito: Windows 10 ou superior, de 64 bits.
 
 ### macOS
 
-1. Baixe o arquivo do seu Mac: [chip Apple](https://github.com/jhonatanffelipe/prumodraw/raw/download-desktop/Prumodraw-Mac-Apple.tar.xz) (82 MB) ou [Intel](https://github.com/jhonatanffelipe/prumodraw/raw/download-desktop/Prumodraw-Mac-Intel.tar.xz) (91 MB).
+1. Baixe o arquivo do seu Mac: [chip Apple](https://github.com/jhonatanffelipe/prumodraw/raw/download-desktop/Prumodraw-0.4.0-Mac-Apple.tar.xz) (82 MB) ou [Intel](https://github.com/jhonatanffelipe/prumodraw/raw/download-desktop/Prumodraw-0.4.0-Mac-Intel.tar.xz) (91 MB).
 2. Abra o arquivo e arraste o **Prumodraw** para a pasta **Aplicativos**.
 3. Abra o app. O macOS vai recusar, porque ele não passou pela verificação da Apple. Em **Ajustes do Sistema > Privacidade e Segurança**, clique em **Abrir Mesmo Assim**. É só na primeira vez.
 
@@ -34,7 +34,7 @@ Requisito: macOS 13 ou superior.
 
 ## Google Drive
 
-Toque em **Entrar com o Google** e escolha a conta. Na primeira vez, dê nome à pasta; nos outros aparelhos, ela é achada sozinha.
+No tablet, no celular, no Windows e no macOS: toque em **Entrar com o Google** e escolha a conta. No computador, a escolha abre no navegador. Na primeira vez, dê nome à pasta; nos outros aparelhos, ela é achada sozinha.
 
 - Os desenhos ficam nessa pasta, como arquivos `.excalidraw`, com as mesmas subpastas do app.
 - Sem internet, tudo continua funcionando; as mudanças vão quando a conexão voltar.
@@ -45,9 +45,9 @@ Entrar é opcional. Veja a [política de privacidade](PRIVACIDADE.md).
 
 ## Desenhar
 
-![Rascunho de telas feito à mão](docs/prints/03-desenho-livre.png)
+![Rascunho de telas feito à mão](docs/telas/03-desenho-livre.png)
 
-- Caneta, marca-texto e borracha. O traço engrossa com a pressão da caneta.
+- Caneta, marca-texto e borracha. O traço engrossa com a pressão da caneta, e o marca-texto tem cores próprias, mais vivas.
 - Quando o app percebe uma caneta, o dedo passa a só mover a tela. Dá para mudar em Configurações.
 - Retângulo, círculo, losango, seta e linha, com traço reto, à mão ou solto.
 - Seis letras: solta, de caderno, de forma, a do Excalidraw, normal e código.
@@ -59,31 +59,39 @@ Toque em **Formas de fluxo** e escolha: início/fim, processo, decisão, dados, 
 
 ## Riscar uma imagem
 
-![Página de um site com anotações por cima](docs/prints/04-riscar-imagem.png)
+![Página de um site com anotações por cima](docs/telas/04-riscar-imagem.png)
 
 Cole, escolha da galeria, tire uma foto ou compartilhe de outro app para o Prumodraw. A imagem entra travada embaixo: você risca por cima e a borracha não a apaga. Na exportação dá para levar só os riscos.
 
 ## Exportar
 
-![Janela de exportação](docs/prints/05-exportar.png)
+![Janela de exportação](docs/telas/05-exportar.png)
 
-PNG, SVG, PDF ou `.excalidraw`, com o fundo do tema, claro ou transparente. **Salvar em…** abre a escolha de pasta do Android, onde o Google Drive aparece se estiver instalado. O `.excalidraw` abre em [excalidraw.com](https://excalidraw.com), e os de lá abrem aqui.
+PNG, SVG, PDF ou `.excalidraw`, com fundo branco, escuro (no tema escuro) ou transparente. **Salvar em…** abre a escolha de pasta do Android, onde o Google Drive aparece se estiver instalado. O `.excalidraw` abre em [excalidraw.com](https://excalidraw.com), e os de lá abrem aqui.
 
 ## Organizar
 
-| Início | Temas |
-| --- | --- |
-| ![Pastas e desenhos recentes](docs/prints/01-inicio.png) | ![Os seis temas](docs/prints/06-temas.png) |
+![Pastas e desenhos recentes](docs/telas/01-inicio.png)
 
-As cores do desenho acompanham o tema: o que é claro no Drácula fica escuro no GitHub Claro.
+## Claro e escuro
 
-![O mesmo fluxograma no tema claro](docs/prints/07-claro.png)
+O app abre no claro. O botão de lua, na tela inicial, passa para o escuro; o de sol, de volta. A escolha também está em **Configurações** e vale só para aquele aparelho.
+
+![Configurações no tema claro e no escuro](docs/telas/06-temas.png)
+
+As cores do desenho acompanham o tema: o que é preto no claro fica branco no escuro. Os desenhos feitos nos temas das versões anteriores são convertidos ao abrir.
+
+![O mesmo fluxograma no tema escuro](docs/telas/07-escuro.png)
+
+## No computador
+
+![A janela do app no computador](docs/telas/11-computador.png)
 
 ## No celular
 
 | Início | Desenho | Fluxograma |
 | --- | --- | --- |
-| ![](docs/prints/08-celular-inicio.png) | ![](docs/prints/09-celular-desenho.png) | ![](docs/prints/10-celular-fluxo.png) |
+| ![](docs/telas/08-celular-inicio.png) | ![](docs/telas/09-celular-desenho.png) | ![](docs/telas/10-celular-fluxo.png) |
 
 ## Limites desta versão
 
@@ -91,7 +99,6 @@ As cores do desenho acompanham o tema: o que é claro no Drácula fica escuro no
 - A sincronização acontece com o app aberto, não em segundo plano.
 - Ainda não há OneDrive.
 - Ainda não há tabelas de banco de dados com relacionamentos.
-- No Windows e no macOS ainda não há login com o Google: os desenhos ficam no computador. Para levar de um aparelho a outro, use **Exportar** em `.excalidraw` ou a cópia de segurança.
 - No computador, o app não se atualiza sozinho.
 
 ## Como funciona
@@ -103,13 +110,13 @@ As cores do desenho acompanham o tema: o que é claro no Drácula fica escuro no
 | [`desktop`](desktop) | A casca do Windows e do macOS, em Electron: arquivos, janela, menu e instalador |
 | [`testes`](testes) | Verificações e prints |
 
-[`sincronia.ts`](nucleo/src/sincronia.ts) decide o que enviar e baixar, e [`juntar.ts`](nucleo/src/juntar.ts) une duas versões de um desenho. O login usa as contas do próprio Android, em [`Google.java`](android/java/br/com/jhonatan/prumodraw/Google.java): não há senha nem chave no código.
+[`sincronia.ts`](nucleo/src/sincronia.ts) decide o que enviar e baixar, e [`juntar.ts`](nucleo/src/juntar.ts) une duas versões de um desenho. No Android, o login usa as contas do próprio aparelho, em [`Google.java`](android/java/br/com/jhonatan/prumodraw/Google.java); no computador, o navegador, em [`google.js`](desktop/src/google.js). O app nunca vê a senha.
 
 O núcleo só fala com o aparelho por [`plataforma.ts`](nucleo/src/plataforma.ts). É essa separação que deixa os três sistemas usarem o mesmo desenho.
 
 ## Testes
 
-`python3 testes/testar.py` faz 41 verificações da interface em um navegador, com a mesma montagem que vai no APK e uma ponte Android de mentira. `python3 testes/nuvem.py` faz mais 24, com dois aparelhos e um Google Drive de mentira. `python3 testes/desktop.py` faz 21 no Electron de verdade, com um Google de mentira. `python3 testes/prints.py` refaz os prints. Todos pedem Playwright; o Google Chrome só não é usado pelo do desktop.
+`python3 testes/testar.py` faz 62 verificações da interface em um navegador, com a mesma montagem que vai no APK e uma ponte Android de mentira. `python3 testes/nuvem.py` faz mais 27, com dois aparelhos e um Google Drive de mentira. `python3 testes/desktop.py` faz 22 no Electron de verdade, com um Google de mentira. `python3 testes/prints.py` refaz os prints; o do computador pede também `xvfb-run` e o `import` do ImageMagick. Todos pedem Playwright; o Google Chrome só não é usado pelo do desktop.
 
 ## Gerar o APK
 

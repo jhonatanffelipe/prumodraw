@@ -1,7 +1,7 @@
 import { convertToExcalidrawElements, exportToCanvas, exportToSvg, getCommonBounds, newElementWith, restoreElements, serializeAsJSON, CaptureUpdateAction } from '@excalidraw/excalidraw';
 import type { ExcalidrawImperativeAPI, BinaryFiles } from '@excalidraw/excalidraw/types';
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
-import { EXCALIDRAW, TEMAS, temaDe, trocarCores, type Slot, type Tema } from './temas';
+import { EXCALIDRAW, paletaDe, TEMAS, trocarCores, type Slot, type Tema } from './temas';
 
 export type Api = ExcalidrawImperativeAPI;
 export type El = ExcalidrawElement;
@@ -26,7 +26,7 @@ export function deTexto(texto: string, tema: Tema): { elements: El[]; files: Bin
   const j = JSON.parse(texto);
   if (!Array.isArray(j?.elements)) throw new Error('Este arquivo não é um desenho do Excalidraw.');
   const els = restoreElements(j.elements, null, { repairBindings: true }) as El[];
-  return { elements: trocarCores(els, temaDe(j.prumodraw?.tema ?? 'excalidraw'), tema, tinge), files: j.files ?? {} };
+  return { elements: trocarCores(els, paletaDe(j.prumodraw?.tema ?? 'excalidraw'), tema, tinge), files: j.files ?? {} };
 }
 
 /** Para abrir em excalidraw.com: cores e letras que ele conhece. */
@@ -103,10 +103,15 @@ export function ligar(els: El[], de: El, para: El, tema: Tema, letra: number, la
 const cruza = (a: { x: number; y: number; l: number; a: number }, e: El, folga = 16) =>
   !e.isDeleted && e.type !== 'arrow' && !(e.x > a.x + a.l + folga || e.x + e.width < a.x - folga || e.y > a.y + a.a + folga || e.y + e.height < a.y - folga);
 
+/** Quanto os controles que flutuam cobrem da folha, em cada lado. */
+export interface Margens { top: number; right: number; bottom: number; left: number }
+/** O pedaço da folha que fica à vista, nas medidas do desenho. */
+const avista = (s: { width: number; height: number; zoom: { value: number } }, m: Margens) => { const z = s.zoom.value; return { e: m.left / z, c: m.top / z, d: (s.width - m.right) / z, b: (s.height - m.bottom) / z }; };
+
 /** Põe uma forma na tela. Se houver uma escolhida, a nova nasce ligada a ela. */
-export function porPeca(api: Api, id: Peca, tema: Tema, letra: number, lado?: Lado) {
+export function porPeca(api: Api, id: Peca, tema: Tema, letra: number, m: Margens, lado?: Lado) {
   const s = api.getAppState(), els = api.getSceneElements() as readonly El[];
-  const p = PECAS.find(q => q.id === id)!;
+  const p = PECAS.find(q => q.id === id)!, v = avista(s, m), meioX = (v.e + v.d) / 2, meioY = (v.c + v.b) / 2;
   const origem = alvoDe(els.filter(e => s.selectedElementIds[e.id] && !e.locked));
   let x: number, y: number, l: Lado = lado ?? 'baixo';
   if (origem) {
@@ -116,7 +121,7 @@ export function porPeca(api: Api, id: Peca, tema: Tema, letra: number, lado?: La
     if (!lado && els.some(e => cruza({ x, y, l: p.l, a: p.a }, e))) { l = 'direita'; [x, y] = ponha(l); }
     for (let i = 0; i < 40 && els.some(e => cruza({ x, y, l: p.l, a: p.a }, e)); i++) l === 'baixo' ? x += 60 : y += 50;
   } else {
-    x = s.width / 2 / s.zoom.value - s.scrollX - p.l / 2; y = s.height / 2 / s.zoom.value - s.scrollY - p.a / 2;
+    x = meioX - s.scrollX - p.l / 2; y = meioY - s.scrollY - p.a / 2;
     for (let i = 0; i < 40 && els.some(e => cruza({ x, y, l: p.l, a: p.a }, e)); i++) y += 40;
   }
   const novas = criarPeca(id, x, y, tema, letra), alvo = alvoDe(novas)!;
@@ -129,10 +134,11 @@ export function porPeca(api: Api, id: Peca, tema: Tema, letra: number, lado?: La
     elements: tudo, captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     appState: { selectedElementIds: Object.fromEntries(novas.filter(e => g || e.id === alvo.id).map(e => [e.id, true])) as Q, selectedGroupIds: g ? { [g]: true } : {}, editingGroupId: null },
   });
-  const cx = x + p.l / 2 + s.scrollX, cy = y + p.a / 2 + s.scrollY, lx = s.width / s.zoom.value, ly = s.height / s.zoom.value;
-  if (cx < p.l / 2 || cy < p.a / 2 || cx > lx - p.l / 2 || cy > ly - p.a / 2) {
+  // Se ela caiu fora do que está à vista, a folha anda até ela.
+  const cx = x + p.l / 2 + s.scrollX, cy = y + p.a / 2 + s.scrollY, foraX = cx - p.l / 2 < v.e || cx + p.l / 2 > v.d, foraY = cy - p.a / 2 < v.c || cy + p.a / 2 > v.b;
+  if (foraX || foraY) {
     const agora = api.getAppState();
-    api.updateScene({ appState: { scrollX: agora.scrollX - (cx - lx / 2) * (cx < p.l / 2 || cx > lx - p.l / 2 ? 1 : 0), scrollY: agora.scrollY - (cy - ly / 2) * (cy < p.a / 2 || cy > ly - p.a / 2 ? 1 : 0) }, captureUpdate: CaptureUpdateAction.NEVER });
+    api.updateScene({ appState: { scrollX: agora.scrollX - (foraX ? cx - meioX : 0), scrollY: agora.scrollY - (foraY ? cy - meioY : 0) }, captureUpdate: CaptureUpdateAction.NEVER });
   }
 }
 
@@ -172,10 +178,10 @@ export async function elementoImagem(src: string, x: number, y: number, cabeL: n
 }
 
 /** A imagem entra embaixo de tudo e travada: o que vier depois risca por cima. */
-export async function porImagem(api: Api, src: string, travada = true) {
-  const s = api.getAppState(), z = s.zoom.value, tem = api.getSceneElements().length > 0;
-  const lado = tem ? 0.6 : 0.82;
-  const { el, arquivo } = await elementoImagem(src, s.width / 2 / z - s.scrollX, s.height / 2 / z - s.scrollY, s.width / z * lado, s.height / z * lado, travada);
+export async function porImagem(api: Api, src: string, m: Margens, travada = true) {
+  const s = api.getAppState(), v = avista(s, m), tem = api.getSceneElements().length > 0;
+  const lado = tem ? 0.6 : 0.94;
+  const { el, arquivo } = await elementoImagem(src, (v.e + v.d) / 2 - s.scrollX, (v.c + v.b) / 2 - s.scrollY, (v.d - v.e) * lado, (v.b - v.c) * lado, travada);
   api.addFiles([arquivo]);
   const els = api.getSceneElementsIncludingDeleted() as readonly El[], fim = els.reduce((n, e, i) => e.type === 'image' ? i + 1 : n, 0);
   api.updateScene({ elements: [...els.slice(0, fim), { ...el, index: null } as Q, ...els.slice(fim)], appState: { selectedElementIds: travada ? {} : { [el.id]: true } }, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
@@ -186,7 +192,7 @@ export async function porImagem(api: Api, src: string, travada = true) {
 
 export interface Opcoes { formato: 'png' | 'svg' | 'pdf' | 'excalidraw'; escala: number; fundo: 'tema' | 'claro' | 'transparente'; oque: 'tudo' | 'escolhido' | 'riscos' }
 
-const CLARO = TEMAS.find(t => t.id === 'github')!;
+const CLARO = TEMAS.find(t => t.claro)!;
 
 export function separar(els: readonly El[], esc: Record<string, boolean>, oque: Opcoes['oque']) {
   if (oque === 'riscos') return els.filter(e => e.type !== 'image');

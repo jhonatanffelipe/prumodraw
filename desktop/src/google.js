@@ -64,7 +64,7 @@ export class Google {
         if (u.pathname !== '/' || u.searchParams.get('state') !== marca) { r.writeHead(404).end(); return; }
         const codigo = u.searchParams.get('code') ?? '';
         r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'", Connection: 'close' })
-          .end(`<!doctype html><title>Prumodraw</title><body style="font:18px system-ui;display:grid;place-items:center;height:90vh;background:#282a36;color:#f8f8f2"><p>${codigo ? 'Pronto. Pode fechar esta página e voltar ao Prumodraw.' : 'Você não entrou. Pode fechar esta página.'}</p>`);
+          .end(`<!doctype html><title>Prumodraw</title><body style="font:18px system-ui;display:grid;place-items:center;height:90vh;background:#fff;color:#171717"><p>${codigo ? 'Pronto. Pode fechar esta página e voltar ao Prumodraw.' : 'Você não entrou. Pode fechar esta página.'}</p>`);
         fim(codigo);
       });
       const fim = codigo => { clearTimeout(prazo); this.#desiste = null; s.close(); s.closeIdleConnections(); ok({ codigo, volta }); };

@@ -50,7 +50,7 @@ const pedidos = {
     if (!/^#[0-9a-f]{6}$/i.test(cor)) return;
     nativeTheme.themeSource = claro ? 'light' : 'dark';
     janela?.setBackgroundColor(cor);
-    if (!MAC) janela?.setTitleBarOverlay({ color: cor, symbolColor: claro ? '#24292f' : '#f0f0f0', height: 33 });
+    if (!MAC) janela?.setTitleBarOverlay({ color: cor, symbolColor: claro ? '#171717' : '#ededed', height: 34 });
   },
   pronto: () => { pronta = true; for (const r of chegando.splice(0)) janela.webContents.send('receber', r); },
   conta: () => google.conta(),
@@ -90,6 +90,11 @@ function tamanho() {
   return { width: 1280, height: 820 };
 }
 
+/** O tema escolhido, antes de a página abrir: a janela já nasce na cor certa. */
+function noEscuro() {
+  try { return JSON.parse(fs.readFileSync(path.join(disco(), 'acervo.json'), 'utf8')).config.tema === 'escuro'; } catch { return false; }
+}
+
 function mostrar() {
   if (!janela) return criar();
   if (janela.isMinimized()) janela.restore();
@@ -97,11 +102,11 @@ function mostrar() {
 }
 
 function criar() {
-  const t = tamanho();
+  const t = tamanho(), escuro = noEscuro(), cor = escuro ? '#121212' : '#ffffff';
   pronta = false; saindo = false;
   janela = new BrowserWindow({
-    ...t, minWidth: 760, minHeight: 520, show: false, title: 'Prumodraw', backgroundColor: '#21222c',
-    titleBarStyle: 'hidden', ...(MAC ? { trafficLightPosition: { x: 12, y: 10 } } : { titleBarOverlay: { color: '#21222c', symbolColor: '#f0f0f0', height: 33 } }),
+    ...t, minWidth: 760, minHeight: 520, show: false, title: 'Prumodraw', backgroundColor: cor,
+    titleBarStyle: 'hidden', ...(MAC ? { trafficLightPosition: { x: 12, y: 10 } } : { titleBarOverlay: { color: cor, symbolColor: escuro ? '#ededed' : '#171717', height: 34 } }),
     webPreferences: { preload: path.join(AQUI, 'ponte.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, additionalArguments: google.existe ? ['--com-nuvem'] : [] },
   });
   const j = janela, w = j.webContents;

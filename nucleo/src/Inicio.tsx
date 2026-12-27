@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { zipSync, unzipSync, strFromU8, strToU8 } from 'fflate';
-import { ChevronDown, ChevronRight, Copy, Ellipsis, FileUp, FolderInput, FolderPlus, House, ImagePlus, Pencil, Plus, RotateCcw, Search, Settings, Star, Trash2, Workflow, Image as Img } from 'lucide-react';
+import { ChevronDown, ChevronRight, Copy, Ellipsis, FileUp, FolderInput, FolderPlus, House, ImagePlus, Moon, Pencil, Plus, RotateCcw, Search, Settings, Star, Sun, Trash2, Workflow, Image as Img } from 'lucide-react';
 import { criar, excluir, gravarMini, lerDesenho, lerMini, mudar, mudarConfig, mudarDesenho, nomeLivre, paraLixeira, quando, useAcervo, type Desenho, type Tipo } from './acervo';
 import type { Acoes } from './App';
 import { deTexto, miniatura, paraTexto } from './cena';
@@ -8,7 +8,7 @@ import { Marca } from './Icone';
 import { LETRAS } from './letras';
 import { CartaoNuvem, Lacre, PeNuvem, Situacao, useLugar } from './Nuvem';
 import { plataforma } from './plataforma';
-import { SLOTS, TEMAS, temaDe, type Tema } from './temas';
+import { SLOTS, TEMAS, type Tema } from './temas';
 import { avisar, Botao, Chave, confirmar, menu, pegarArquivo, perguntar, tentar, useLargura } from './ui';
 
 export type Secao = 'inicio' | 'favoritos' | 'lixeira' | 'config';
@@ -49,12 +49,16 @@ export function Inicio({ secao, setSecao, tema, acoes, trocaTema }: { secao: Sec
     { nome: 'Mover para a lixeira', icone: <Trash2 size={16} />, perigo: true, faz: () => { paraLixeira(d.id); avisar('Foi para a lixeira.', { acao: 'Desfazer', faz: () => mudarDesenho(d.id, { lixo: undefined }) }); } },
   ]); };
 
+  const outro = TEMAS.find(t => t.claro !== tema.claro)!;
+  const luz = <Botao nome={`Usar o tema ${outro.nome.toLowerCase()}`} icone={outro.claro ? <Sun size={21} /> : <Moon size={21} />} faz={() => trocaTema(outro.id)} />;
+
   const barra = <nav className="atividade" aria-label="Seções">
     {!celular && <div className="marca"><Marca t={32} /></div>}
     <Botao nome="Início" icone={<House size={21} />} ativo={secao === 'inicio'} faz={() => { setPasta(null); setSecao('inicio'); }} />
     <Botao nome="Favoritos" icone={<Star size={21} />} ativo={secao === 'favoritos'} faz={() => setSecao('favoritos')} />
     <Botao nome="Lixeira" icone={<Trash2 size={21} />} ativo={secao === 'lixeira'} faz={() => setSecao('lixeira')} />
     <span className="vao" />
+    {!celular && luz}
     <Botao nome="Configurações" icone={<Settings size={21} />} ativo={secao === 'config'} faz={() => setSecao('config')} />
   </nav>;
 
@@ -74,7 +78,7 @@ export function Inicio({ secao, setSecao, tema, acoes, trocaTema }: { secao: Sec
         {a.pastas.map((p, i) => { const seus = vivos.filter(d => d.pasta === p), aberta = abertas[p] ?? pasta === p; return <div key={p}>
           <div className={'linha' + (pasta === p && secao === 'inicio' ? ' ativo' : '')}>
             <button className="seta" aria-label={aberta ? 'Recolher' : 'Expandir'} onClick={() => setAbertas({ ...abertas, [p]: !aberta })}>{aberta ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</button>
-            <button className="nome" onClick={() => { setPasta(p); setSecao('inicio'); setAbertas({ ...abertas, [p]: true }); }}><i style={{ background: tema.canetas[CORES_PASTA[i % 7]] }} />{p}<small>{seus.length}</small></button>
+            <button className="nome" onClick={() => { setPasta(p); setSecao('inicio'); setAbertas({ ...abertas, [p]: true }); }}><i style={{ background: tema.marcas[CORES_PASTA[i % 7]] }} />{p}<small>{seus.length}</small></button>
             <button className="seta" aria-label={`Opções de ${p}`} onClick={e => menuPasta(e, p)}><Ellipsis size={16} /></button>
           </div>
           {aberta && seus.map(d => <button key={d.id} className="folha" onClick={() => acoes.ir(d.id)}><IconeTipo tipo={d.tipo} /><span>{d.nome}</span></button>)}
@@ -87,6 +91,7 @@ export function Inicio({ secao, setSecao, tema, acoes, trocaTema }: { secao: Sec
     <main>
       <div className="topo">
         <div><h1>{titulo}</h1>{secao !== 'config' && <p>{lista.length === 1 ? '1 desenho' : `${lista.length} desenhos`}{secao === 'lixeira' ? ' · saem de vez depois de 30 dias' : ` ${lugar}`}</p>}</div>
+        {celular && luz}
         {secao !== 'config' && <>
           <label className="busca"><Search size={17} /><input value={busca} placeholder="Buscar" aria-label="Buscar desenho" onChange={e => setBusca(e.target.value)} /></label>
           {secao === 'lixeira' ? lixo.length > 0 && <button className="botao" onClick={async () => { if (await confirmar('Esvaziar a lixeira?', 'Os desenhos dela não poderão ser recuperados.', 'Esvaziar')) for (const d of lixo) await excluir(d.id); }}><Trash2 size={17} />Esvaziar</button>
@@ -95,9 +100,9 @@ export function Inicio({ secao, setSecao, tema, acoes, trocaTema }: { secao: Sec
       </div>
       {secao === 'config' ? <Config tema={tema} trocaTema={trocaTema} /> : <>
         {secao === 'inicio' && !q && <div className="comecos">
-          <button onClick={() => acoes.novo('livre', pasta)}><Pencil color="var(--destaque)" /><span><b>Folha em branco</b>desenho livre</span></button>
-          <button onClick={() => acoes.novo('fluxo', pasta)}><Workflow color="var(--roxo)" /><span><b>Fluxograma</b>formas que se ligam</span></button>
-          <button onClick={() => acoes.novo('imagem', pasta)}><ImagePlus color="var(--amarelo)" /><span><b>Riscar uma imagem</b>desenhar por cima</span></button>
+          <button onClick={() => acoes.novo('livre', pasta)}><Pencil /><span><b>Folha em branco</b>desenho livre</span></button>
+          <button onClick={() => acoes.novo('fluxo', pasta)}><Workflow /><span><b>Fluxograma</b>formas que se ligam</span></button>
+          <button onClick={() => acoes.novo('imagem', pasta)}><ImagePlus /><span><b>Riscar uma imagem</b>desenhar por cima</span></button>
         </div>}
         {celular && secao === 'inicio' && a.pastas.length > 0 && <div className="fichas"><button className={!pasta ? 'ativo' : ''} onClick={() => setPasta(null)}>Todos</button>{a.pastas.map(p => <button key={p} className={pasta === p ? 'ativo' : ''} onClick={() => setPasta(p)}>{p}</button>)}</div>}
         {lista.length > 0 && secao === 'inicio' && <h3>{q ? 'Encontrados' : 'Recentes'}</h3>}
@@ -148,7 +153,7 @@ function Config({ tema, trocaTema }: { tema: Tema; trocaTema: (t: string) => voi
     avisar(n === 1 ? '1 desenho restaurado.' : `${n} desenhos restaurados.`);
   });
   return <div className="config">
-    <section><h2>Tema</h2><div className="temas">{TEMAS.map(t => <button key={t.id} className={t.id === tema.id ? 'ativo' : ''} aria-pressed={t.id === tema.id} style={{ background: t.fundo, color: t.texto, borderColor: t.id === tema.id ? 'var(--destaque)' : t.linha }} onClick={() => trocaTema(t.id)}>{t.nome}<span>{SLOTS.slice(1).map(s => <i key={s} style={{ background: t.canetas[s] }} />)}</span></button>)}</div><p>As cores dos desenhos acompanham o tema.</p></section>
+    <section><h2>Tema</h2><div className="temas">{TEMAS.map(t => <button key={t.id} className={t.id === tema.id ? 'ativo' : ''} aria-pressed={t.id === tema.id} style={{ background: t.fundo, color: t.texto, borderColor: t.id === tema.id ? 'var(--destaque)' : t.linha }} onClick={() => trocaTema(t.id)}><b>{t.claro ? <Sun size={17} /> : <Moon size={17} />}{t.nome}</b><span>{SLOTS.slice(1).map(s => <i key={s} style={{ background: t.canetas[s] }} />)}</span></button>)}</div><p>As cores dos desenhos acompanham o tema.</p></section>
     <section><h2>Caneta e toque</h2>
       <Chave nome="Dedo também desenha" dica="com a caneta por perto, desligue e o dedo só move a tela" valor={c.dedoDesenha} muda={v => mudarConfig({ dedoDesenha: v })} />
       <Chave nome="Pontos no fundo" dica="ajudam a alinhar; não saem na exportação" valor={c.pontos} muda={v => mudarConfig({ pontos: v })} />

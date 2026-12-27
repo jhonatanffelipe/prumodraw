@@ -75,7 +75,7 @@ public final class MainActivity extends Activity {
         acervo.mkdirs();
         // Ao recriar a tela, o mesmo Intent volta: só vale na primeira vez.
         if (b == null) recebido = getIntent();
-        pintar(prefs.getString("barra", "#21222c"), prefs.getBoolean("claro", false));
+        pintar(prefs.getString("barra", "#ffffff"), prefs.getBoolean("claro", true));
         PackageInfo w = WebView.getCurrentWebViewPackage();
         int v = 0;
         try { if (w != null) v = Integer.parseInt(w.versionName.split("\\.")[0]); } catch (RuntimeException ignored) { }
@@ -88,7 +88,7 @@ public final class MainActivity extends Activity {
     private void montar() {
         pronto = false;
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor(prefs.getString("barra", "#21222c")));
+        web.setBackgroundColor(Color.parseColor(prefs.getString("barra", "#ffffff")));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);

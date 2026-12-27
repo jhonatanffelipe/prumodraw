@@ -4,7 +4,7 @@ import type { AppState, BinaryFiles } from '@excalidraw/excalidraw/types';
 import { Circle, ClipboardPaste, Diamond, Download, Ellipsis, Eraser, Hand, Highlighter, House, Image as Img, Maximize, Minus, MousePointer2, MoveUpRight, Pencil, Plus, Redo2, SlidersHorizontal, Square, Trash2, Type, Undo2, Workflow, X } from 'lucide-react';
 import { gravarDesenho, gravarMini, lerDesenho, mudar, mudarConfig, mudarDesenho, nomeLivre, paraLixeira, useAcervo, ver, type Desenho } from './acervo';
 import type { Acoes } from './App';
-import { alvoDe, deTexto, miniatura, paraTexto, porImagem, porPeca, repintar, type Api, type El, type Lado } from './cena';
+import { alvoDe, deTexto, miniatura, paraTexto, porImagem, porPeca, repintar, type Api, type El, type Lado, type Margens } from './cena';
 import { Exportar } from './Exportar';
 import { IconeTipo } from './Inicio';
 import { CoresRapidas, Painel } from './Painel';
@@ -12,8 +12,14 @@ import { igual, juntar, type Base } from './juntar';
 import { Lacre } from './Nuvem';
 import { plataforma } from './plataforma';
 import { usarEditor } from './sincronia';
-import type { Tema } from './temas';
+import { corDaCaneta, corDaMarca, corEm, type Tema } from './temas';
 import { avisar, Botao, comoUrl, menu, pegarArquivo, perguntar, tentar, useLargura } from './ui';
+
+/** O que flutua sobre a folha não pode cobrir o desenho ao enquadrar nem uma forma nova. */
+const margens = (): Margens => {
+  const f = document.querySelector('.editor > .ferramentas')?.getBoundingClientRect();
+  return f ? { top: 64, right: 290, bottom: 56, left: f.right + 8 } : { top: 8, right: 8, bottom: 130, left: 8 };
+};
 
 /** O Excalidraw desenha a caneta 4,25 vezes mais grossa que o número guardado. */
 export const CANETA = 4.25;
@@ -36,7 +42,7 @@ export function Editor({ desenho, tema, acoes }: { desenho: Desenho; tema: Tema;
   const [api, setApi] = useState<Api | null>(null), [ferr, setFerr] = useState<Ferramenta>(desenho.tipo === 'imagem' ? 'freedraw' : desenho.tipo === 'fluxo' ? 'fluxo' : 'freedraw');
   const [st, setSt] = useState<AppState | null>(null), [els, setEls] = useState<readonly El[]>([]);
   const [salvo, setSalvo] = useState<'salvo' | 'salvando' | 'erro'>('salvo'), [exporta, setExporta] = useState(false), [gaveta, setGaveta] = useState(false);
-  const r = useRef({ versao: 0, sujo: false, relogio: 0, mini: 0, tema, api: null as Api | null, ferr, grossura: { formas: { strokeWidth: 2, opacity: 100, fundo: 'transparent' }, caneta: { strokeWidth: 4 / CANETA, opacity: 100, fundo: 'transparent' }, marca: { strokeWidth: 24 / CANETA, opacity: 45, fundo: 'transparent' } }, caneta: false, comecou: 0 }).current;
+  const r = useRef({ versao: 0, sujo: false, relogio: 0, mini: 0, tema, api: null as Api | null, ferr, cores: { traco: tema.canetas.texto, marca: tema.marcas.amarelo }, grossura: { formas: { strokeWidth: 2, opacity: 100, fundo: 'transparent' }, caneta: { strokeWidth: 4 / CANETA, opacity: 100, fundo: 'transparent' }, marca: { strokeWidth: 24 / CANETA, opacity: 45, fundo: 'transparent' } }, caneta: false, comecou: 0 }).current;
   r.ferr = ferr;
   const fundo = useRef<HTMLDivElement>(null);
 
@@ -123,33 +129,35 @@ export function Editor({ desenho, tema, acoes }: { desenho: Desenho; tema: Tema;
   useEffect(() => {
     if (!api || r.tema === tema) return;
     const de = r.tema; r.tema = tema; repintar(api, de, tema);
-    const s = api.getAppState(), troca = (c: string) => { for (const m of ['canetas', 'fundos'] as const) for (const [k, v] of Object.entries(de[m])) if (v === c) return (tema[m] as any)[k]; return c; };
+    const s = api.getAppState(), troca = (c: string) => corEm(c, de, tema);
     api.updateScene({ appState: { currentItemStrokeColor: troca(s.currentItemStrokeColor), currentItemBackgroundColor: troca(s.currentItemBackgroundColor) } });
     r.grossura.formas.fundo = troca(r.grossura.formas.fundo);
+    r.cores = { traco: troca(r.cores.traco), marca: troca(r.cores.marca) };
   }, [tema, api]);
 
   const pronto = useCallback((a: Api) => { r.api = a; setApi(a); }, []);
   /** Só depois que o Excalidraw termina de abrir; antes disso ele desfaz a escolha da ferramenta. */
   const comecar = (a: Api) => {
     r.comecou = 2;
-    if (a.getSceneElements().length) a.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.82, maxZoom: 1.1 } as any);
+    if (a.getSceneElements().length) a.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.94, canvasOffsets: margens(), maxZoom: 1.1 } as any);
     if (r.ferr === 'freedraw') { trocarEstojo('selection', 'freedraw'); a.setActiveTool({ type: 'freedraw' }); }
     if (r.ferr === 'fluxo' || r.ferr === 'selection') a.setActiveTool({ type: 'selection' });
   };
 
   // ── ferramentas ──
-  // Caneta, marca-texto e formas guardam cada um a sua espessura. A caneta não tem fundo: um círculo riscado sairia pintado.
+  // Caneta, marca-texto e formas guardam cada um a sua espessura, e o marca-texto também a sua cor. A caneta não tem fundo: um círculo riscado sairia pintado.
   const estojo = (f: Ferramenta) => f === 'marca' ? 'marca' : f === 'freedraw' ? 'caneta' : 'formas';
   const trocarEstojo = (de: Ferramenta, para: Ferramenta) => {
     const a = estojo(de), b = estojo(para);
     if (a === b) return;
     const s = r.api!.getAppState();
     r.grossura[a] = { strokeWidth: s.currentItemStrokeWidth, opacity: s.currentItemOpacity, fundo: s.currentItemBackgroundColor };
-    r.api!.updateScene({ appState: { currentItemBackgroundColor: r.grossura[b].fundo, currentItemStrokeWidth: r.grossura[b].strokeWidth, currentItemOpacity: r.grossura[b].opacity }, captureUpdate: CaptureUpdateAction.NEVER });
+    if (a === 'marca') r.cores.marca = corDaMarca(s.currentItemStrokeColor, r.tema); else r.cores.traco = corDaCaneta(s.currentItemStrokeColor, r.tema);
+    r.api!.updateScene({ appState: { currentItemStrokeColor: b === 'marca' ? r.cores.marca : r.cores.traco, currentItemBackgroundColor: r.grossura[b].fundo, currentItemStrokeWidth: r.grossura[b].strokeWidth, currentItemOpacity: r.grossura[b].opacity }, captureUpdate: CaptureUpdateAction.NEVER });
   };
   const trazerImagem = async () => { await tentar(async () => { const f = await pegarArquivo('image/*'); if (f) await colocar(await comoUrl(f)); }); };
   const colocar = async (src: string) => {
-    const id = await porImagem(api!, src, true);
+    const id = await porImagem(api!, src, margens());
     usar('freedraw');
     avisar('Imagem travada. É só riscar por cima.', { acao: 'Destravar', faz: () => { api!.updateScene({ elements: api!.getSceneElementsIncludingDeleted().map((e: any) => e.id === id ? { ...e, locked: false, version: e.version + 1, versionNonce: Date.now() } : e), appState: { selectedElementIds: { [id]: true } }, captureUpdate: CaptureUpdateAction.IMMEDIATELY }); usar('selection'); } });
   };
@@ -200,7 +208,7 @@ export function Editor({ desenho, tema, acoes }: { desenho: Desenho; tema: Tema;
   const naTela = (x: number, y: number) => ({ left: (x + st!.scrollX) * st!.zoom.value, top: (y + st!.scrollY) * st!.zoom.value });
 
   const zoom = (z: number) => { const s = api!.getAppState(), a = s.zoom.value; api!.updateScene({ appState: { zoom: { value: z as any }, scrollX: s.scrollX + s.width / 2 * (1 / z - 1 / a), scrollY: s.scrollY + s.height / 2 * (1 / z - 1 / a) }, captureUpdate: CaptureUpdateAction.NEVER }); };
-  const enquadrar = () => api!.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.85, animate: true, duration: 250 } as any);
+  const enquadrar = () => api!.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.94, canvasOffsets: margens(), animate: true, duration: 250 } as any);
   const renomear = async () => { const n = await perguntar('Nome do desenho', desenho.nome); if (n) mudarDesenho(desenho.id, { nome: nomeLivre(n, desenho.id) }); };
   const mais = (e: React.MouseEvent) => menu(e, [
     { nome: 'Renomear', icone: <Pencil size={16} />, faz: renomear },
@@ -213,7 +221,7 @@ export function Editor({ desenho, tema, acoes }: { desenho: Desenho; tema: Tema;
   ]);
 
   const abas = abertos.map(id => desenhos.find(d => d.id === id && !d.lixo)).filter(Boolean) as Desenho[];
-  const painel = api && st && <Painel api={api} st={st} els={els} escolhidos={escolhidos} ferr={ferr} tema={tema} letra={config.letra} usar={usar} colar={colar} trazer={trazerImagem} peca={p => { porPeca(api, p, tema, config.letra); if (celular) setGaveta(false); }} />;
+  const painel = api && st && <Painel api={api} st={st} els={els} escolhidos={escolhidos} ferr={ferr} tema={tema} letra={config.letra} usar={usar} colar={colar} trazer={trazerImagem} peca={p => { porPeca(api, p, tema, config.letra, margens()); if (celular) setGaveta(false); }} />;
   const botao = ([id, nome, I]: [Ferramenta, string, typeof Hand]) => <Botao key={id} nome={nome} icone={<I size={20} />} ativo={ferr === id} faz={() => usar(id)} />;
 
   return <div className={'editor' + (celular ? ' celular' : '')}>
@@ -230,10 +238,10 @@ export function Editor({ desenho, tema, acoes }: { desenho: Desenho; tema: Tema;
           { nome: 'Riscar uma imagem', icone: <Img size={16} />, faz: () => acoes.novo('imagem', desenho.pasta) },
         ])} />
       </div>}
-      <Botao nome="Desfazer" icone={<Undo2 size={20} />} faz={() => atalho('z', { ctrl: true, code: 'KeyZ' })} />
+      <div className="grupo"><Botao nome="Desfazer" icone={<Undo2 size={20} />} faz={() => atalho('z', { ctrl: true, code: 'KeyZ' })} />
       <Botao nome="Refazer" icone={<Redo2 size={20} />} faz={() => atalho('z', { ctrl: true, shift: true, code: 'KeyZ' })} />
       {!celular && <Botao nome="Exportar e compartilhar" icone={<Download size={20} />} faz={() => setExporta(true)} />}
-      <Botao nome="Mais opções" icone={<Ellipsis size={20} />} faz={mais} />
+      <Botao nome="Mais opções" icone={<Ellipsis size={20} />} faz={mais} /></div>
     </header>
     {!celular && <nav className="ferramentas" aria-label="Ferramentas">{FERRAMENTAS.map((f, i) => f ? botao(f) : <hr key={i} />)}</nav>}
     <div className="folhao" onPointerDownCapture={move} onPointerMoveCapture={move} onPointerUpCapture={move} onPointerCancelCapture={move}>
@@ -242,18 +250,18 @@ export function Editor({ desenho, tema, acoes }: { desenho: Desenho; tema: Tema;
       {inicioDados && <Excalidraw excalidrawAPI={pronto} initialData={inicioDados} onChange={aoMudar as any} langCode="pt-BR" theme="light" handleKeyboardGlobally autoFocus={false} validateEmbeddable={false}
         onPaste={aoColar} />}
       {mostraMais && ([['direita', alvo!.x + alvo!.width, alvo!.y + alvo!.height / 2, 30, 0], ['baixo', alvo!.x + alvo!.width / 2, alvo!.y + alvo!.height, 0, 30], ['esquerda', alvo!.x, alvo!.y + alvo!.height / 2, -30, 0]] as [Lado, number, number, number, number][]).map(([l, x, y, dx, dy]) => { const p = naTela(x, y);
-        return <button key={l} className="mais" aria-label={`Ligar um processo ${l === 'baixo' ? 'embaixo' : 'à ' + l}`} style={{ left: p.left + dx, top: p.top + dy }} onClick={() => porPeca(api!, 'processo', tema, config.letra, l)}><Plus size={17} /></button>; })}
+        return <button key={l} className="mais" aria-label={`Ligar um processo ${l === 'baixo' ? 'embaixo' : 'à ' + l}`} style={{ left: p.left + dx, top: p.top + dy }} onClick={() => porPeca(api!, 'processo', tema, config.letra, margens(), l)}><Plus size={17} /></button>; })}
     </div>
     {!celular && <aside className="painel">{painel}</aside>}
     {celular && api && st && <div className="mao">
-      {!gaveta && <CoresRapidas api={api} st={st} escolhidos={escolhidos} els={els} tema={tema} />}
+      {!gaveta && <CoresRapidas api={api} st={st} escolhidos={escolhidos} els={els} tema={tema} ferr={ferr} />}
       {gaveta && <div className="gaveta"><button className="puxador" aria-label="Fechar painel" onClick={() => setGaveta(false)} />{painel}</div>}
       <nav className="ferramentas" aria-label="Ferramentas">{FERRAMENTAS.filter(f => f && ['selection', 'freedraw', 'eraser', 'rectangle', 'arrow', 'text', 'imagem', 'fluxo'].includes(f[0])).map(f => botao(f!))}
         <Botao nome="Mais ferramentas" icone={<Ellipsis size={20} />} ativo={['hand', 'marca', 'ellipse', 'diamond', 'line'].includes(ferr)} faz={e => menu(e, [...FERRAMENTAS.filter(f => f && ['hand', 'marca', 'ellipse', 'diamond', 'line'].includes(f[0])).map(f => { const [id, nome, I] = f!; return { nome, icone: <I size={16} />, marcado: ferr === id, faz: () => usar(id) }; }), null, { nome: 'Cor, traço e letra', icone: <SlidersHorizontal size={16} />, faz: () => setGaveta(true) }])} /></nav>
     </div>}
-    {!celular && <footer className="estado"><Lacre />{desenho.pasta && <span>{desenho.pasta}</span>}<span className={salvo}>{salvo === 'salvo' ? 'salvo' : salvo === 'salvando' ? 'salvando…' : 'não salvou'}</span><span className="vao" />
-      <span>{(n => n === 1 ? '1 item' : `${n} itens`)(els.filter(e => !('containerId' in e && e.containerId)).length)}</span>
-      {st && <span className="zoom"><button aria-label="Diminuir" onClick={() => zoom(Math.max(0.1, st.zoom.value / 1.2))}><Minus size={14} /></button><button aria-label="Voltar a 100%" onClick={() => zoom(1)}>{Math.round(st.zoom.value * 100)}%</button><button aria-label="Aumentar" onClick={() => zoom(Math.min(20, st.zoom.value * 1.2))}><Plus size={14} /></button></span>}</footer>}
+    {!celular && <footer className="estado"><div className="grupo"><Lacre />{desenho.pasta && <span>{desenho.pasta}</span>}<span className={salvo}>{salvo === 'salvo' ? 'salvo' : salvo === 'salvando' ? 'salvando…' : 'não salvou'}</span></div><span className="vao" />
+      <div className="grupo"><span>{(n => n === 1 ? '1 item' : `${n} itens`)(els.filter(e => !('containerId' in e && e.containerId)).length)}</span>
+      {st && <span className="zoom"><button aria-label="Diminuir" onClick={() => zoom(Math.max(0.1, st.zoom.value / 1.2))}><Minus size={14} /></button><button aria-label="Voltar a 100%" onClick={() => zoom(1)}>{Math.round(st.zoom.value * 100)}%</button><button aria-label="Aumentar" onClick={() => zoom(Math.min(20, st.zoom.value * 1.2))}><Plus size={14} /></button></span>}</div></footer>}
     {exporta && api && <Exportar api={api} nome={desenho.nome} tema={tema} fecha={() => setExporta(false)} />}
   </div>;
 }

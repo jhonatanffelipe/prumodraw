@@ -4,19 +4,19 @@ import { AlignCenter, AlignLeft, AlignRight, Ban, BringToFront, ClipboardPaste, 
 import { PECAS, type Api, type El, type Peca } from './cena';
 import { atalho, CANETA, type Ferramenta } from './Editor';
 import { LETRAS } from './letras';
-import { NOME_COR, SLOTS, type Tema } from './temas';
+import { corDaCaneta, corDaMarca, eMarca, NOME_COR, SLOTS, type Tema } from './temas';
 import { avisar, Botao, Chave, Escolha, Regua } from './ui';
 
 interface Base { api: Api; st: AppState; els: readonly El[]; escolhidos: El[]; tema: Tema }
 const invisivel = (e: El) => !!(e.customData as any)?.base;
 
 /** Muda os escolhidos (e o texto dentro deles) e deixa valendo para o que vier depois. */
-function aplicar({ api, st }: Pick<Base, 'api' | 'st'>, m: Record<string, unknown>, atual: Record<string, unknown>, serve: (e: El) => boolean, texto = false) {
+function aplicar({ api, st }: Pick<Base, 'api' | 'st'>, m: Record<string, unknown> | ((e: El) => Record<string, unknown>), atual: Record<string, unknown>, serve: (e: El) => boolean, texto = false) {
   const muda = (e: El) => { const dentro = 'containerId' in e && e.containerId && st.selectedElementIds[e.containerId]; return !e.isDeleted && (st.selectedElementIds[e.id] || (texto && dentro)) && serve(e); };
   let els = api.getSceneElementsIncludingDeleted() as readonly El[];
   const mudou = els.some(muda);
   if (mudou) {
-    els = els.map(e => muda(e) ? newElementWith(e as any, m as any) : e);
+    els = els.map(e => muda(e) ? newElementWith(e as any, (typeof m === 'function' ? m(e) : m) as any) : e);
     if (texto) {
       const novos = new Map(restoreElements(els.filter(e => !e.isDeleted), null, { refreshDimensions: true }).map(e => [e.id, e]));
       els = els.map(e => e.type === 'text' && novos.has(e.id) && muda({ ...e } as El) ? { ...(novos.get(e.id) as any as object), version: e.version + 1, versionNonce: Date.now() % 1e9 } as El : e);
@@ -30,16 +30,19 @@ const comum = <T,>(els: El[], f: (e: any) => T | undefined, padrao: T): T | null
   return v.length ? v.every(x => x === v[0]) ? v[0] : null : padrao;
 };
 
-export const mudarCor = (b: Pick<Base, 'api' | 'st'>, cor: string) => aplicar(b, { strokeColor: cor }, { currentItemStrokeColor: cor }, e => !invisivel(e) && e.type !== 'image');
+/** O marca-texto tem cores próprias: o painel mostra as dele quando é só ele que está em uso. */
+const coresDe = (escolhidos: El[], ferr: Ferramenta, tema: Tema) => (escolhidos.length ? escolhidos.every(e => eMarca(e, tema)) : ferr === 'marca') ? tema.marcas : tema.canetas;
+/** Numa escolha misturada, cada um recebe a mesma cor na sua versão. */
+const mudarCor = (b: Pick<Base, 'api' | 'st'>, cor: string, tema: Tema, ferr: Ferramenta) => aplicar(b, e => ({ strokeColor: eMarca(e, tema) ? corDaMarca(cor, tema) : corDaCaneta(cor, tema) }), { currentItemStrokeColor: ferr === 'marca' ? corDaMarca(cor, tema) : corDaCaneta(cor, tema) }, e => !invisivel(e) && e.type !== 'image');
 
 const Cores = ({ valor, cores, muda, vazio, rotulo }: { valor: string | null; cores: Record<string, string>; muda: (c: string) => void; vazio?: boolean; rotulo: string }) => <div className="cores" role="radiogroup" aria-label={rotulo}>
   {vazio && <button role="radio" aria-checked={valor === 'transparent'} aria-label="Sem fundo" className={valor === 'transparent' ? 'ativo' : ''} onClick={() => muda('transparent')}><Ban size={15} /></button>}
   {SLOTS.map(s => <button key={s} role="radio" aria-checked={valor === cores[s]} aria-label={NOME_COR[s]} title={NOME_COR[s]} className={valor === cores[s] ? 'ativo' : ''} style={{ background: cores[s] }} onClick={() => muda(cores[s])} />)}
 </div>;
 
-export function CoresRapidas({ api, st, escolhidos, tema }: Base) {
-  const cor = comum(escolhidos.filter(e => !invisivel(e) && e.type !== 'image'), e => e.strokeColor, st.currentItemStrokeColor);
-  return <div className="rapidas"><Cores rotulo="Cor" valor={cor} cores={tema.canetas} muda={c => mudarCor({ api, st }, c)} /></div>;
+export function CoresRapidas({ api, st, escolhidos, tema, ferr }: Base & { ferr: Ferramenta }) {
+  const riscos = escolhidos.filter(e => !invisivel(e) && e.type !== 'image'), cor = comum(riscos, e => e.strokeColor, st.currentItemStrokeColor);
+  return <div className="rapidas"><Cores rotulo="Cor" valor={cor} cores={coresDe(riscos, ferr, tema)} muda={c => mudarCor({ api, st }, c, tema, ferr)} /></div>;
 }
 
 const Forma = ({ id }: { id: Peca }) => <svg width="46" height="28" viewBox="0 0 46 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeDasharray={id === 'nota' ? '4 3' : undefined}>
@@ -79,7 +82,7 @@ export function Painel({ api, st, els, escolhidos, ferr, tema, letra, usar, cola
         : escolhidos.length > 1 && <Botao nome="Agrupar" icone={<Group size={18} />} faz={() => atalho('g', { ctrl: true, code: 'KeyG' })} />}
       <Botao nome="Apagar" icone={<Trash2 size={18} />} classe="perigo" faz={() => atalho('Delete')} />
     </div></section>}
-    {(comTraco || comLetra) && <section><h4>Cor</h4><Cores rotulo="Cor" valor={comum(riscaveis, e => e.strokeColor, st.currentItemStrokeColor)} cores={tema.canetas} muda={c => mudarCor(b, c)} /></section>}
+    {(comTraco || comLetra) && <section><h4>Cor</h4><Cores rotulo="Cor" valor={comum(riscaveis, e => e.strokeColor, st.currentItemStrokeColor)} cores={coresDe(riscaveis, ferr, tema)} muda={c => mudarCor(b, c, tema, ferr)} /></section>}
     {comFundo && <section><h4>Fundo</h4><Cores rotulo="Fundo" vazio valor={fundo} cores={tema.fundos} muda={c => aplicar(b, { backgroundColor: c }, { currentItemBackgroundColor: c }, e => !invisivel(e) && ['rectangle', 'ellipse', 'diamond', 'line'].includes(e.type) && !(e.type === 'line' && e.groupIds.length > 0 && e.backgroundColor === 'transparent'))} />
       {fundo !== 'transparent' && <Escolha nome="Preenchimento" valor={comum(cheias, e => e.fillStyle, st.currentItemFillStyle)} itens={[['solid', 'cheio'], ['hachure', 'riscado'], ['cross-hatch', 'xadrez']]} muda={v => aplicar(b, { fillStyle: v }, { currentItemFillStyle: v }, () => true)} />}</section>}
     {comTraco && <section><h4>Traço</h4>

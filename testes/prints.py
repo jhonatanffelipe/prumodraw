@@ -1,7 +1,7 @@
-"""Desenha os exemplos com as ferramentas do próprio app e guarda os prints em docs/prints."""
+"""Desenha os exemplos com as ferramentas do próprio app e guarda os prints em docs/telas."""
 import base64, math, sys
 from base import *
-S = RAIZ / 'docs/prints'; S.mkdir(parents=True, exist_ok=True)
+S = RAIZ / 'docs/telas'; S.mkdir(parents=True, exist_ok=True)
 SITE = """<body style="margin:0;width:1000px;height:640px;background:#fff;font-family:sans-serif;color:#17324d">
 <div style="background:#17324d;color:#fff;height:70px;display:flex;align-items:center;padding:0 32px;font-weight:700;font-size:20px">Loja Exemplo<span style="margin-left:auto;font-weight:400;font-size:16px">Produtos &nbsp; Ofertas &nbsp; Conta</span></div>
 <div style="background:#e8edf5;height:230px;padding:44px;box-sizing:border-box;position:relative"><div style="font-size:38px;font-weight:700">Ofertas de verão</div><div style="margin:8px 0 22px;color:#5b6b7d;font-size:17px">Tudo com frete grátis até domingo</div><span style="background:#8fa3b8;color:#fff;padding:12px 26px;border-radius:4px">Comprar</span><div style="position:absolute;right:60px;top:30px;width:310px;height:170px;background:#c4d4e2;border-radius:8px"></div></div>
@@ -27,10 +27,16 @@ def rotulo(a, t): a.b('Editar texto'); a.p.wait_for_timeout(150); a.p.keyboard.p
 def ver_tudo(a): a.b('Mais opções'); a.p.get_by_role('menuitem', name='Enquadrar tudo').click(); a.p.wait_for_timeout(600)
 
 def ponto(a, e):
-    """Onde um ponto do desenho está na tela, com tudo enquadrado."""
-    c = a.cena()['elements']; caixa = a.p.locator('.folhao').bounding_box(); z = float(a.p.get_by_role('button', name='Voltar a 100%').inner_text().strip('%')) / 100
+    """Onde um ponto do desenho está na tela, com tudo enquadrado no espaço que os controles deixam livre."""
+    c = a.cena()['elements']; caixa = a.p.locator('.folhao').bounding_box(); z = float(a.p.get_by_role('button', name='Voltar a 100%').inner_text().strip('%')) / 100; f = a.p.locator('.ferramentas').bounding_box()
+    esq, dir, cima, baixo = f['x'] + f['width'] + 8, caixa['width'] - 290, 64, caixa['height'] - 56
     x0, y0 = min(k['x'] for k in c), min(k['y'] for k in c); x1, y1 = max(k['x'] + k['width'] for k in c), max(k['y'] + k['height'] for k in c)
-    return caixa['x'] + caixa['width'] / 2 + (e[0] - (x0 + x1) / 2) * z, caixa['y'] + caixa['height'] / 2 + (e[1] - (y0 + y1) / 2) * z
+    return caixa['x'] + (esq + dir) / 2 + (e[0] - (x0 + x1) / 2) * z, caixa['y'] + (cima + baixo) / 2 + (e[1] - (y0 + y1) / 2) * z
+def lado(a, b, f):
+    """A mesma parte de cada print, para comparar os dois temas."""
+    import io
+    from PIL import Image
+    a, b = (Image.open(io.BytesIO(x)).convert('RGB').crop((440, 0, 1180, 1200)) for x in (a, b)); c = Image.new('RGB', (1480, 1200)); c.paste(a, (0, 0)); c.paste(b, (740, 0)); c.save(f)
 def folha(a, nome):
     a.b('Novo desenho'); a.p.get_by_role('menuitem', name='Folha em branco').click(); a.p.wait_for_selector('text=Trazer imagem'); a.p.wait_for_timeout(700); nomear(a, nome)
 
@@ -75,8 +81,8 @@ def rotulo_novo(a, t): a.p.wait_for_timeout(150); a.p.keyboard.press('Enter'); a
 def imagem(a):
     k = a.ctx.new_page(); k.set_viewport_size({'width': 1000, 'height': 640}); k.set_content(SITE); f = k.screenshot(); k.close()
     a.p.evaluate("s => { window.__receber({ tipo: 'imagem', nome: 'revisao-site', dados: s }) }", 'data:image/png;base64,' + base64.b64encode(f).decode()); a.p.wait_for_selector('text=Travar a imagem'); a.p.wait_for_timeout(900)
-    c = a.p.locator('.folhao').bounding_box(); e = a.cena()['elements'][0]; z = float(a.p.get_by_role('button', name='Voltar a 100%').inner_text().strip('%')) / 100
-    g = lambda x, y: (c['x'] + c['width'] / 2 + (x - 500) * e['width'] / 1000 * z, c['y'] + c['height'] / 2 + (y - 320) * e['height'] / 640 * z)
+    e = a.cena()['elements'][0]; g = lambda x, y: ponto(a, (e['x'] + x * e['width'] / 1000, e['y'] + y * e['height'] / 640))
+    x0, y0 = g(0, 0); x1, y1 = g(1000, 640); g = lambda x, y: (x0 + (x1 - x0) * x / 1000, y0 + (y1 - y0) * y / 640)
     a.b('Caneta'); cor(a, 'Vermelho'); espessura(a, 5)
     a.risca([g(110 + 95 * math.cos(t / 24 * 6.6 - 2), 214 + 46 * math.sin(t / 24 * 6.6 - 2)) for t in range(25)], 1)
     a.risca(curva([g(60, 420), g(10, 350), g(35, 270), g(66, 246)])); a.risca([g(38, 252), g(66, 246), g(64, 276)])
@@ -87,6 +93,27 @@ def imagem(a):
     texto(a, *g(360, 568), 'preço em destaque', 'Verde', tam='GG')
     a.b('Caneta'); cor(a, 'Vermelho')
 
+def do_computador():
+    """A janela de verdade, no Electron, com os mesmos desenhos. Os botões da janela são do sistema, por isso o print é da tela."""
+    import os, shutil, subprocess, tempfile, time
+    casa = pathlib.Path(tempfile.mkdtemp()); disco = casa / 'dados/desenhos'
+    for n, t in DISCO.items():
+        if not n.startswith('__'): f = disco / n; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(t)
+    (casa / 'dados/janela.json').write_text(json.dumps({'x': 0, 'y': 0, 'width': 1280, 'height': 800}))
+    subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 1280x800x24', 'python3', __file__, '--janela', str(casa)], check=True); shutil.rmtree(casa)
+def janela(casa):
+    import os, signal, subprocess, time
+    from PIL import Image
+    pr = subprocess.Popen([RAIZ / 'desktop/node_modules/electron/dist/electron', '--no-sandbox', '--remote-debugging-port=9377', RAIZ / 'testes/electron.js'], env={**os.environ, 'PASTA': casa}, cwd=casa, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    pw = sync_playwright().start()
+    for _ in range(80):
+        time.sleep(.25)
+        try: p = pw.chromium.connect_over_cdp('http://127.0.0.1:9377').contexts[0].pages[0]; break
+        except Exception: pass
+    p.wait_for_selector('h1'); p.wait_for_timeout(1500); p.get_by_role('button', name='Abrir reservas-salao', exact=True).click(); p.wait_for_timeout(2500)
+    subprocess.run(['import', '-window', 'root', str(S / '11-computador.png')], check=True); pr.send_signal(signal.SIGUSR2); pr.wait(10); pw.stop()
+
+if __name__ == '__main__' and '--janela' in sys.argv: janela(sys.argv[-1]); raise SystemExit
 if __name__ == '__main__':
     a = App(escala=1.5); p = a.p
     sai = lambda n: (p.wait_for_timeout(4200), a.foto(S / n))
@@ -98,10 +125,10 @@ if __name__ == '__main__':
     a.b('Nova pasta'); p.get_by_label('Nome da pasta', exact=True).fill('Vouchify'); p.keyboard.press('Enter'); p.wait_for_timeout(200)
     a.b('Opções de resgate-voucher'); p.get_by_role('menuitem', name='Mover para pasta').click(); p.wait_for_timeout(200); p.get_by_role('menuitem', name='Vouchify').click(); a.b('Expandir')
     a.b('Opções de resgate-voucher'); p.get_by_role('menuitem', name='Favoritar').click(); p.wait_for_timeout(1500); a.foto(S / '01-inicio.png')
-    a.b('Configurações'); p.wait_for_timeout(400); a.foto(S / '06-temas.png')
-    a.b('GitHub Claro'); a.b('Início'); p.wait_for_timeout(1500); a.b('Abrir resgate-voucher'); p.wait_for_timeout(1500); a.foto(S / '07-claro.png'); voltar(a)
-    a.b('Configurações'); a.b('Drácula'); a.b('Início'); p.wait_for_timeout(1500)
+    a.b('Configurações'); p.wait_for_timeout(400); claro = p.screenshot(); a.b('Escuro'); p.wait_for_timeout(400); lado(claro, p.screenshot(), S / '06-temas.png')
+    a.b('Início'); p.wait_for_timeout(1500); a.b('Abrir resgate-voucher'); p.wait_for_timeout(1500); a.foto(S / '07-escuro.png'); voltar(a)
+    a.b('Usar o tema claro'); p.wait_for_timeout(1500); DISCO = p.evaluate('__disco')
     p.set_viewport_size({'width': 412, 'height': 860}); p.wait_for_timeout(800); a.foto(S / '08-celular-inicio.png')
     a.b('Abrir reservas-salao'); p.wait_for_timeout(1500); a.foto(S / '09-celular-desenho.png'); voltar(a)
     a.b('Abrir resgate-voucher'); p.wait_for_timeout(1500); a.b('Formas de fluxo'); p.wait_for_timeout(600); a.foto(S / '10-celular-fluxo.png')
-    print([e for e in a.erros if 'unload' not in e]); a.fim()
+    print([e for e in a.erros if 'unload' not in e]); a.fim(); do_computador()

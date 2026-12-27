@@ -27,9 +27,20 @@ A.b('Borracha'); A.risca([(400, 330 + 50), (400, 420)]); sinc(A, B); m = len(els
 D.rede = False; A.b('Caneta'); risca(A, 700); sinc(A); ok('sem internet continua salvando', len(els(A, 'desenho')) == 5 and 'Google Drive' in A.p.locator('.estado').inner_text()); D.rede = True; sinc(A, B); ok('e manda quando volta', len(els(B, 'desenho')) == 5)
 
 A.b('Início'); B.b('Início'); A.p.wait_for_timeout(500); B.p.wait_for_timeout(500)
-q = [x for x in D.log if x.startswith('PUT')]; B.b('Configurações'); B.b('GitHub Claro'); B.b('Início'); B.p.wait_for_timeout(500); B.b('Abrir desenho'); B.p.wait_for_timeout(1200); B.b('Início'); sinc(B, A); ok('trocar o tema não mexe no Drive', len([x for x in D.log if x.startswith('PUT')]) == len(q))
+q = [x for x in D.log if x.startswith('PUT')]; B.b('Configurações'); B.b('Escuro'); B.b('Início'); B.p.wait_for_timeout(500); B.b('Abrir desenho'); B.p.wait_for_timeout(1200); B.b('Início'); sinc(B, A); ok('trocar o tema não mexe no Drive', len([x for x in D.log if x.startswith('PUT')]) == len(q))
 B.b('Abrir desenho'); B.p.wait_for_timeout(1200); risca(B, 250); B.p.wait_for_timeout(900); B.b('Início'); sinc(B, A); ok('temas diferentes: junta sem duplicar', len(els(A, 'desenho')) == 6, len(els(A, 'desenho')))
-A.b('Abrir desenho'); A.p.wait_for_timeout(1200); A.b('Caneta'); risca(A, 200); A.p.wait_for_timeout(900); cor = els(A, 'desenho')[-1]['strokeColor']; ok('e cada um nas suas cores', cor == '#f8f8f2', cor); A.b('Início'); sinc(A, B)
+A.b('Abrir desenho'); A.p.wait_for_timeout(1200); A.b('Caneta'); risca(A, 200); A.p.wait_for_timeout(900); cor = els(A, 'desenho')[-1]['strokeColor']; ok('e cada um nas suas cores', cor == '#1b1b1b', cor); A.b('Início'); sinc(A, B)
+
+# marca-texto e um desenho da versão com seis temas; A está no claro e B no escuro
+A.b('Abrir desenho'); A.p.wait_for_timeout(1200); A.b('Marca-texto'); risca(A, 220); A.p.wait_for_timeout(900); A.b('Início'); sinc(A, B); B.b('Abrir desenho'); B.p.wait_for_timeout(1200); B.b('Caneta'); risca(B, 230); B.p.wait_for_timeout(900); B.b('Início'); sinc(B, A)
+ok('marca-texto: cada um no seu amarelo', els(A, 'desenho')[-2]['strokeColor'] == '#ffcf0a' and els(B, 'desenho')[-2]['strokeColor'] == '#ffe01a' and els(A, 'desenho')[-1]['strokeColor'] == '#1b1b1b', (els(A, 'desenho')[-2:], els(B, 'desenho')[-2:]))
+risco = lambda i, cor, **k: {'id': f'v{i}', 'type': 'freedraw', 'x': 0, 'y': i * 40, 'width': 200, 'height': 5, 'angle': 0, 'strokeColor': cor, 'backgroundColor': 'transparent', 'fillStyle': 'solid', 'strokeWidth': 2, 'strokeStyle': 'solid', 'roughness': 1, 'opacity': 100, 'groupIds': [], 'frameId': None, 'roundness': None, 'seed': i, 'version': 3, 'versionNonce': i + 9, 'isDeleted': False, 'boundElements': [], 'updated': 1, 'link': None, 'locked': False, 'points': [[0, 0], [100, 5], [200, 0]], 'pressures': [], 'simulatePressure': True, 'lastCommittedPoint': None, **k}
+raiz = nuvem()['Desenhos']['id']; D.novo('velho.excalidraw', 'application/json', [raiz], texto=json.dumps({'type': 'excalidraw', 'version': 2, 'source': 'prumodraw', 'elements': [risco(0, '#f1fa8c'), risco(1, '#f1fa8c', opacity=45, strokeWidth=5.6)], 'appState': {}, 'files': {}, 'prumodraw': {'tema': 'dracula', 'versao': '0.3.0'}})); sinc(A, B)
+q = len([x for x in D.log if x.startswith('PUT')]); sinc(A, B); ok('desenho antigo chega e não fica indo e voltando', des(A, 'velho') and des(B, 'velho') and len([x for x in D.log if x.startswith('PUT')]) == q)
+A.b('Abrir velho'); A.p.wait_for_timeout(1300); A.b('Caneta'); risca(A, 600); A.p.wait_for_timeout(900); A.b('Início'); sinc(A, B)
+cores = lambda a: [e['strokeColor'] for e in els(a, 'velho')]; tema = lambda a: json.loads(a.p.evaluate('id => __disco[`desenhos/${id}.excalidraw`]', des(a, 'velho')['id']))['prumodraw']['tema']
+ok('desenho antigo mexido em um: junta no tema de cada um', (tema(A), cores(A)) == ('claro', ['#946c00', '#ffcf0a', '#1b1b1b']) and (tema(B), cores(B)) == ('escuro', ['#f2ce4e', '#ffe01a', '#ededed']), (tema(A), cores(A), tema(B), cores(B)))
+A.b('Opções de velho'); A.p.get_by_role('menuitem', name='Mover para a lixeira').click(); sinc(A, B)
 
 A.b('Nova pasta'); A.p.get_by_label('Nome da pasta').fill('Loja'); A.p.keyboard.press('Enter'); A.p.wait_for_timeout(200)
 A.b('Opções de desenho'); A.p.get_by_role('menuitem', name='Mover para pasta').click(); A.p.wait_for_timeout(200); A.p.get_by_role('menuitem', name='Loja').click()

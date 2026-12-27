@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import { plataforma } from './plataforma';
+import { temaDoApp } from './temas';
 
 export type Tipo = 'livre' | 'fluxo' | 'imagem';
 export interface Desenho { id: string; nome: string; tipo: Tipo; pasta: string | null; criado: number; mexido: number; favorito?: boolean; lixo?: number }
 export interface Config { tema: string; letra: number; pontos: boolean; dedoDesenha: boolean }
 interface Acervo { desenhos: Desenho[]; pastas: string[]; config: Config; abertos: string[]; apagados: string[] }
 
-let estado: Acervo = { desenhos: [], pastas: [], abertos: [], apagados: [], config: { tema: 'dracula', letra: 21, pontos: true, dedoDesenha: true } };
+let estado: Acervo = { desenhos: [], pastas: [], abertos: [], apagados: [], config: { tema: 'claro', letra: 21, pontos: true, dedoDesenha: true } };
 const ouvintes = new Set<() => void>();
 let fila: Promise<void> = Promise.resolve();
 
@@ -16,7 +17,7 @@ const mini = (id: string) => `miniaturas/${id}.txt`;
 export async function carregar() {
   try {
     const t = await plataforma.ler('acervo.json');
-    if (t) { const v = JSON.parse(t); estado = { ...estado, ...v, config: { ...estado.config, ...v.config } }; }
+    if (t) { const v = JSON.parse(t); estado = { ...estado, ...v, config: { ...estado.config, ...v.config, tema: temaDoApp(v.config?.tema).id } }; }
   } catch (e) { console.error('acervo', e); }
   // O que está na lixeira há mais de 30 dias sai de vez.
   const limite = Date.now() - 30 * 864e5;

@@ -4,7 +4,7 @@ import { deTexto, elementoImagem, modeloFluxo, paraTexto, vazio } from './cena';
 import { Editor } from './Editor';
 import { Inicio, type Secao } from './Inicio';
 import { noComputador, plataforma } from './plataforma';
-import { temaDe, vestir } from './temas';
+import { temaDoApp, vestir } from './temas';
 import { avisar, comoUrl, fecharJanela, Janelas, pegarArquivo, tentar } from './ui';
 
 export interface Acoes {
@@ -17,21 +17,21 @@ export interface Acoes {
 }
 
 export function App() {
-  const a = useAcervo(), tema = temaDe(a.config.tema);
+  const a = useAcervo(), tema = temaDoApp(a.config.tema);
   const [atual, setAtual] = useState<string | null>(null), [secao, setSecao] = useState<Secao>('inicio');
   const antes = useRef(async () => {});
   vestir(tema);
-  useEffect(() => plataforma.barras(tema.barra, tema.claro), [tema]);
+  useEffect(() => plataforma.barras(tema.fundo, tema.claro), [tema]);
 
   const ir = (id: string | null, s?: Secao) => { if (id) abrir(id); setAtual(id); if (s) setSecao(s); };
 
   const comImagem = async (src: string, nome: string, pasta: string | null) => {
-    const t = temaDe(ver().config.tema), { el, arquivo } = await elementoImagem(src, 0, 0, 1200, 900, true);
+    const t = temaDoApp(ver().config.tema), { el, arquivo } = await elementoImagem(src, 0, 0, 1200, 900, true);
     ir(await criar(nome, 'imagem', pasta, paraTexto([el], { [arquivo.id]: arquivo }, t)));
     avisar('Imagem travada. É só riscar por cima.');
   };
   const comArquivo = async (texto: string, nome: string, pasta: string | null) => {
-    const t = temaDe(ver().config.tema), d = deTexto(texto, t);
+    const t = temaDoApp(ver().config.tema), d = deTexto(texto, t);
     ir(await criar(nome.replace(/\.(excalidraw|json)$/i, ''), 'livre', pasta, paraTexto(d.elements, d.files, t)));
   };
 
@@ -49,7 +49,7 @@ export function App() {
     },
     novo: async (tipo, pasta) => { await tentar(async () => {
       if (tipo === 'imagem') { const f = await pegarArquivo('image/*'); if (f) await comImagem(await comoUrl(f), f.name.replace(/\.\w+$/, ''), pasta); return; }
-      const c = ver().config, t = temaDe(c.tema);
+      const c = ver().config, t = temaDoApp(c.tema);
       ir(await criar(tipo === 'fluxo' ? 'fluxograma' : 'desenho', tipo, pasta, vazio(t, tipo === 'fluxo' ? modeloFluxo(t, c.letra) : [])));
     }); },
     abrirArquivo: async pasta => { await tentar(async () => {
