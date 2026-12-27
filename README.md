@@ -134,7 +134,7 @@ Sem `CHAVE` e `SENHA`, o APK sai com uma assinatura de teste, que não atualiza 
 
 ## Publicar uma versão
 
-Envie os instaladores prontos para os ramos `download` e `download-desktop` e, em **Actions > Publicar release**, toque em **Run workflow**. Depois, apague os dois ramos. O que cada um guarda está em [`release.sh`](scripts/release.sh).
+Envie os instaladores prontos para os ramos `download` e `download-desktop` e, em **Actions > Publicar release**, toque em **Run workflow**. Os dois ramos são apagados no fim. O que cada um guarda está em [`release.sh`](scripts/release.sh).
 
 ## Licença
 

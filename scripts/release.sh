@@ -1,10 +1,9 @@
 #!/bin/bash
 # Publica a versão atual em Releases, com os instaladores anexados. Roda no GitHub, pelo botão de .github/workflows/release.yml.
 # Os instaladores vêm dos ramos `download` e `download-desktop`, para onde são enviados depois de montados e assinados.
-# FALSO=1 só mostra o que faria.
 set -euo pipefail; cd "$(dirname "$0")/.."
 V=$(node -p "require('./nucleo/package.json').version"); O=$(mktemp -d); D=origin/download; W=origin/download-desktop
-gh() { if [ "${FALSO:-}" ]; then echo "gh $*"; [ "$1 $2" != "release view" ]; else command gh "$@"; fi; }
+git rev-parse -q --verify $D >/dev/null || { echo "Nada a publicar: não há ramo download."; exit 0; }
 tira() { mkdir -p "$(dirname "$2")"; git show "$1" > "$2"; [ -s "$2" ] || { echo "vazio: $1"; exit 1; }; }
 # publica <versão> <commit> <notas> <é a mais recente> <arquivos…>: cria a release ou, se ela já existir, completa.
 publica() {
@@ -25,9 +24,7 @@ N="${NOTAS:-Visual novo, com tema claro e escuro, e Google Drive também no comp
 | Mac com Intel | Prumodraw-Mac-Intel.tar.xz |"
 publica "$V" "$(git rev-parse HEAD)" "$N" true "$O"/novo/*
 
-# As duas primeiras versões, que ficaram sem o arquivo. Os commits são os do ramo download.
-velha() { tira "$2:Prumodraw.apk" "$O/$1/Prumodraw-Android.apk"; publica "$1" "$3" "$4" false "$O/$1/Prumodraw-Android.apk"; }
-if [ "${ANTIGAS:-}" = true ]; then
-  velha 0.1.0 d3ee7a7651fb0f0441953fe6660e98ba49d069e7 bf1d6783e8ab77dc8d59a43b0550b2e095d003a8 "Primeira versão, para tablet e celular Android."
-  velha 0.2.0 03ebac23547ffeb42233f9944da9de4a625fa581 1669f2ea9f3a37e9b4e7c89dfe053399f50170b7 "Login com o Google e desenhos sincronizados pelo Drive."
-fi
+# Confere o que foi publicado e apaga os ramos: os arquivos ficam só nas releases.
+mkdir "$O/volta"; gh release download "v$V" -D "$O/volta"
+for f in "$O"/novo/*; do cmp "$f" "$O/volta/${f##*/}"; done
+git push origin --delete download download-desktop

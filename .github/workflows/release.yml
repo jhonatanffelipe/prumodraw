@@ -1,12 +1,6 @@
 name: Publicar release
 # Só roda quando alguém aperta o botão em Actions.
-on:
-  workflow_dispatch:
-    inputs:
-      antigas:
-        description: Completar também a 0.1.0 e a 0.2.0
-        type: boolean
-        default: false
+on: workflow_dispatch
 # Vários toques seguidos não publicam ao mesmo tempo.
 concurrency:
   group: release
@@ -21,4 +15,3 @@ jobs:
       - run: scripts/release.sh
         env:
           GH_TOKEN: ${{ github.token }}
-          ANTIGAS: ${{ inputs.antigas }}
