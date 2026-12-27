@@ -10,7 +10,7 @@ Feito sobre o [Excalidraw](https://github.com/excalidraw/excalidraw), com outra 
 
 ## Instalar
 
-1. Baixe o `Prumodraw.apk` na [página de versões](https://github.com/jhonatanffelipe/prumodraw/releases/latest) (2 MB).
+1. Baixe o [Prumodraw.apk](https://github.com/jhonatanffelipe/prumodraw/raw/download/Prumodraw.apk) (2 MB) no aparelho.
 2. Abra o arquivo e permita a instalação de fontes desconhecidas.
 
 Requisitos: Android 8 ou superior e Android System WebView 90 ou mais novo. O app não pede nenhuma permissão, nem de internet.
