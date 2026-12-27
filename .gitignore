@@ -4,3 +4,4 @@ build/
 *.jks
 *.apk
 __pycache__/
+desktop/src/google.json

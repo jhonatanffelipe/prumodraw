@@ -5,7 +5,9 @@
 export interface Recebido { tipo: 'imagem' | 'desenho'; nome: string; dados: string }
 
 export interface Plataforma {
-  nome: string;
+  nome: 'android' | 'navegador' | 'desktop';
+  /** No macOS os botões da janela ficam à esquerda. */
+  mac?: boolean;
   ler(arquivo: string): Promise<string | null>;
   gravar(arquivo: string, texto: string): Promise<void>;
   apagar(arquivo: string): Promise<void>;
@@ -19,6 +21,9 @@ export interface Plataforma {
   /** Imagem ou desenho que outro app mandou para cá. */
   aoReceber(f: (r: Recebido) => void): void;
   aoVoltar(f: () => boolean): void;
+  /** Só no desktop: menu do sistema, e a última chance de salvar antes de a janela fechar. */
+  aoComando?(f: (c: string) => void): void;
+  aoSalvar?(f: () => Promise<void>): void;
   /** Conta Google do aparelho. Quem não tiver fica só com o acervo local. */
   nuvem?: {
     conta(): Promise<string>;
@@ -73,6 +78,26 @@ function android(p: Ponte): Plataforma {
   };
 }
 
+interface Mesa {
+  mac: boolean; comNuvem: boolean;
+  ler(a: string): Promise<string | null>; gravar(a: string, t: string): Promise<void>; apagar(a: string): Promise<void>;
+  salvarComo(nome: string, dados: Uint8Array): Promise<boolean>; colarImagem(): Promise<string | null>; barras(cor: string, claro: boolean): Promise<void>; pronto(): Promise<void>;
+  conta(): Promise<string>; entrar(): Promise<{ email: string; erro: string }>; sair(): Promise<void>;
+  http(metodo: string, url: string, corpo: string | null, tipo: string | null): Promise<{ status: number; corpo: string; local: string }>;
+  aoReceber(f: (r: Recebido) => void): void; aoComando(f: (c: string) => void): void; aoSalvar(f: () => Promise<void>): void;
+}
+
+/** Windows e macOS, pela ponte de desktop/src/ponte.cjs. */
+const desktop = (m: Mesa): Plataforma => ({
+  nome: 'desktop', mac: m.mac,
+  ler: m.ler, gravar: m.gravar, apagar: m.apagar, colarImagem: m.colarImagem,
+  salvarComo: async (nome, _t, dados) => m.salvarComo(nome, new Uint8Array(await dados.arrayBuffer())),
+  barras: (c, k) => { m.barras(c, k); },
+  aoReceber: f => { m.aoReceber(f); m.pronto(); },
+  aoVoltar: () => {}, aoComando: m.aoComando, aoSalvar: m.aoSalvar,
+  ...(m.comNuvem && { nuvem: { conta: m.conta, sair: m.sair, http: m.http, entrar: async () => { const r = await m.entrar(); if (r.erro) throw new Error(r.erro); return r.email; } } }),
+});
+
 /** Navegador: serve para desenvolver e testar. Guarda no IndexedDB. */
 function navegador(): Plataforma {
   const banco = new Promise<IDBDatabase>((ok, erro) => {
@@ -109,4 +134,6 @@ function navegador(): Plataforma {
   };
 }
 
-export const plataforma: Plataforma = (window as any).Nativo ? android((window as any).Nativo) : navegador();
+const w = window as any;
+export const plataforma: Plataforma = w.Nativo ? android(w.Nativo) : w.Desktop ? desktop(w.Desktop) : navegador();
+export const noComputador = plataforma.nome === 'desktop';

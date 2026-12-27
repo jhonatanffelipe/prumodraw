@@ -83,6 +83,7 @@ export function Editor({ desenho, tema, acoes }: { desenho: Desenho; tema: Tema;
   }, [api]);
 
   const sair = async (f: () => void) => { await guardar(); await fotografar(); f(); };
+  useEffect(() => { const nada = acoes.antes.current; acoes.antes.current = () => sair(() => {}); return () => { acoes.antes.current = nada; }; }, []);
   useEffect(() => {
     const some = () => { if (document.hidden) guardar(); };
     document.addEventListener('visibilitychange', some);

@@ -1,0 +1,17 @@
+{
+  "name": "prumodraw",
+  "productName": "Prumodraw",
+  "version": "0.3.0",
+  "description": "Desenho à mão, fluxogramas e anotações em cima de imagens",
+  "author": "Jhonatan Nascimento",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "src/principal.js",
+  "scripts": { "montar": "node montar.js" },
+  "devDependencies": {
+    "@electron/fuses": "^2.0.0",
+    "@electron/packager": "^20.3.1",
+    "electron": "45.8.2"
+  }
+}

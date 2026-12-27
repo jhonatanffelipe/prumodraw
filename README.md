@@ -2,7 +2,7 @@
 
 # Prumodraw
 
-Desenho à mão, fluxogramas e anotações em cima de imagens, no tablet e no celular Android.
+Desenho à mão, fluxogramas e anotações em cima de imagens, no Android, no Windows e no macOS.
 
 ![Fluxograma com as formas ligadas](docs/prints/02-fluxograma.png)
 
@@ -10,10 +10,27 @@ Feito sobre o [Excalidraw](https://github.com/excalidraw/excalidraw), com outra 
 
 ## Instalar
 
+### Android
+
 1. Baixe o [Prumodraw.apk](https://github.com/jhonatanffelipe/prumodraw/raw/download/Prumodraw.apk) (2 MB) no aparelho.
 2. Abra o arquivo e permita a instalação de fontes desconhecidas.
 
 Requisitos: Android 8 ou superior e Android System WebView 90 ou mais novo. A única permissão é a de internet, usada só para o Google Drive.
+
+### Windows
+
+1. Baixe o [Prumodraw-Windows.exe](https://github.com/jhonatanffelipe/prumodraw/raw/download-desktop/Prumodraw-Windows.exe) (95 MB) e abra. Não pede administrador.
+2. O app não tem assinatura paga. Se o Windows avisar, clique em **Mais informações** e depois em **Executar assim mesmo**.
+
+Requisito: Windows 10 ou superior, de 64 bits.
+
+### macOS
+
+1. Baixe o arquivo do seu Mac: [chip Apple](https://github.com/jhonatanffelipe/prumodraw/raw/download-desktop/Prumodraw-Mac-Apple.tar.xz) (82 MB) ou [Intel](https://github.com/jhonatanffelipe/prumodraw/raw/download-desktop/Prumodraw-Mac-Intel.tar.xz) (91 MB).
+2. Abra o arquivo e arraste o **Prumodraw** para a pasta **Aplicativos**.
+3. Abra o app. O macOS vai recusar, porque ele não passou pela verificação da Apple. Em **Ajustes do Sistema > Privacidade e Segurança**, clique em **Abrir Mesmo Assim**. É só na primeira vez.
+
+Requisito: macOS 13 ou superior.
 
 ## Google Drive
 
@@ -74,7 +91,8 @@ As cores do desenho acompanham o tema: o que é claro no Drácula fica escuro no
 - A sincronização acontece com o app aberto, não em segundo plano.
 - Ainda não há OneDrive.
 - Ainda não há tabelas de banco de dados com relacionamentos.
-- Ainda não há versão desktop.
+- No Windows e no macOS ainda não há login com o Google: os desenhos ficam no computador. Para levar de um aparelho a outro, use **Exportar** em `.excalidraw` ou a cópia de segurança.
+- No computador, o app não se atualiza sozinho.
 
 ## Como funciona
 
@@ -82,16 +100,16 @@ As cores do desenho acompanham o tema: o que é claro no Drácula fica escuro no
 | --- | --- |
 | [`nucleo`](nucleo) | O app inteiro: interface, desenho, temas e exportação, em React e TypeScript |
 | [`android`](android) | A casca do APK, em Java: arquivos, câmera, compartilhamento e conta Google |
-| [`desktop`](desktop) | O lugar da versão para Windows |
+| [`desktop`](desktop) | A casca do Windows e do macOS, em Electron: arquivos, janela, menu e instalador |
 | [`testes`](testes) | Verificações e prints |
 
 [`sincronia.ts`](nucleo/src/sincronia.ts) decide o que enviar e baixar, e [`juntar.ts`](nucleo/src/juntar.ts) une duas versões de um desenho. O login usa as contas do próprio Android, em [`Google.java`](android/java/br/com/jhonatan/prumodraw/Google.java): não há senha nem chave no código.
 
-O núcleo só fala com o aparelho por [`plataforma.ts`](nucleo/src/plataforma.ts). É essa separação que deixa a versão desktop usar o mesmo desenho.
+O núcleo só fala com o aparelho por [`plataforma.ts`](nucleo/src/plataforma.ts). É essa separação que deixa os três sistemas usarem o mesmo desenho.
 
 ## Testes
 
-`python3 testes/testar.py` faz 41 verificações da interface em um navegador, com a mesma montagem que vai no APK e uma ponte Android de mentira. `python3 testes/nuvem.py` faz mais 24, com dois aparelhos e um Google Drive de mentira. `python3 testes/prints.py` refaz os prints. Os três pedem Google Chrome e Playwright.
+`python3 testes/testar.py` faz 41 verificações da interface em um navegador, com a mesma montagem que vai no APK e uma ponte Android de mentira. `python3 testes/nuvem.py` faz mais 24, com dois aparelhos e um Google Drive de mentira. `python3 testes/desktop.py` faz 21 no Electron de verdade, com um Google de mentira. `python3 testes/prints.py` refaz os prints. Todos pedem Playwright; o Google Chrome só não é usado pelo do desktop.
 
 ## Gerar o APK
 
@@ -102,6 +120,10 @@ SDK=/pasta/com/android-34 scripts/apk.sh
 ```
 
 Sem `CHAVE` e `SENHA`, o APK sai com uma assinatura de teste, que não atualiza por cima da oficial e que o Google Drive não reconhece.
+
+## Gerar para Windows e macOS
+
+`scripts/desktop.sh` gera os três arquivos em um Linux. O que instalar antes está no começo do script; os detalhes, em [`desktop`](desktop).
 
 ## Licença
 

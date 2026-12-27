@@ -1,13 +1,45 @@
 # Desktop
 
-Ainda não existe. Esta pasta guarda o lugar da versão para Windows.
+A casca do Prumodraw para Windows e macOS, em Electron. O app inteiro continua em [`nucleo`](../nucleo); aqui só há o que depende do computador.
 
-O desenho todo vive em [`nucleo`](../nucleo), que não sabe em que aparelho está. A versão desktop precisa de:
+| Arquivo | Papel |
+| --- | --- |
+| [`src/principal.js`](src/principal.js) | Janela, arquivos, menu do macOS e abertura de `.excalidraw` pelo sistema |
+| [`src/ponte.cjs`](src/ponte.cjs) | O pouco que a página pode pedir ao computador |
+| [`src/google.js`](src/google.js) | Login no Google pelo navegador e pedidos ao Drive |
+| [`montar.js`](montar.js) | Gera o instalador do Windows e os apps do macOS |
+| [`instalador.nsi`](instalador.nsi) | O instalador, que não pede administrador |
 
-1. Uma casca que abra `nucleo/dist` numa janela.
-2. Uma implementação de `Plataforma`, a interface de [`plataforma.ts`](../nucleo/src/plataforma.ts): ler, gravar e apagar arquivos, "Salvar em…", colar imagem e receber arquivos abertos pelo sistema.
-3. Para sincronizar, o bloco `nuvem` da mesma interface: entrar na conta Google e fazer os pedidos já autorizados.
+Do lado do núcleo, a parte do computador é a função `desktop` de [`plataforma.ts`](../nucleo/src/plataforma.ts).
 
-A do Android, em [`MainActivity.java`](../android/java/br/com/jhonatan/prumodraw/MainActivity.java), serve de modelo. Compartilhar é opcional: sem ela, o botão some.
+## Rodar sem montar
 
-Os desenhos são arquivos `.excalidraw` comuns, então o mesmo arquivo abre nas duas versões.
+```bash
+(cd nucleo && npm ci && npm run build)
+cd desktop && npm ci && npx electron .
+```
+
+## Atalhos
+
+| Tecla | O que faz |
+| --- | --- |
+| Ctrl+N | Novo desenho |
+| Ctrl+O | Abrir arquivo |
+| Ctrl+W | Fechar a aba |
+| Ctrl+Tab | Próxima aba |
+
+No macOS, use Cmd, menos em Ctrl+Tab. Os atalhos de desenho são os do Excalidraw.
+
+## Google Drive
+
+O login só aparece se existir `src/google.json`, com o cliente do tipo **App para computador** criado no Google Cloud:
+
+```json
+{ "client_id": "…", "client_secret": "…" }
+```
+
+O arquivo fica fora do repositório. O Google não trata esse segredo como confidencial em apps instalados; quem protege o login é o PKCE.
+
+## Assinatura
+
+Os apps saem sem certificado pago, por isso os avisos na primeira abertura. No macOS vai uma assinatura local, sem a qual os Macs com chip Apple não abrem o app. Para tirar os avisos seria preciso o Apple Developer Program e um certificado de código para Windows.
