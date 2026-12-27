@@ -1,5 +1,6 @@
 package br.com.jhonatan.prumodraw;
 
+import android.accounts.AccountManager;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
@@ -41,11 +42,13 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** A casca do Android: mostra o núcleo (assets/web) e faz por ele o que só o aparelho faz. */
 public final class MainActivity extends Activity {
     private static final String CASA = "https://localhost/";
-    private static final int PEDE_ARQUIVO = 1, PEDE_DESTINO = 2;
+    private static final int PEDE_ARQUIVO = 1, PEDE_DESTINO = 2, PEDE_CONTA = 3;
     private static final int LIMITE = 60 * 1024 * 1024;
 
     private SharedPreferences prefs;
@@ -57,6 +60,9 @@ public final class MainActivity extends Activity {
     private int destinoId;
     private byte[] destinoDados;
     private Intent recebido;
+    private Google google;
+    private int contaId;
+    private final ExecutorService rede = Executors.newSingleThreadExecutor();
 
     // ── ciclo de vida ──────────────────────────────────────────────────
 
@@ -64,6 +70,7 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences("prumodraw", MODE_PRIVATE);
+        google = new Google(this, prefs);
         acervo = new File(getFilesDir(), "acervo");
         acervo.mkdirs();
         // Ao recriar a tela, o mesmo Intent volta: só vale na primeira vez.
@@ -110,7 +117,7 @@ public final class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); recebido = i; entregar(); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
-    @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { rede.shutdown(); if (web != null) web.destroy(); super.onDestroy(); }
 
     @Override
     public void onBackPressed() {
@@ -191,6 +198,9 @@ public final class MainActivity extends Activity {
             if (u == null && r == RESULT_OK && foto != null && foto.length() > 0) u = Arquivos.de("foto.jpg");
             escolha.onReceiveValue(u == null ? null : new Uri[] { u });
             escolha = null;
+        } else if (pedido == PEDE_CONTA) {
+            String email = r == RESULT_OK && d != null ? d.getStringExtra(AccountManager.KEY_ACCOUNT_NAME) : null;
+            if (email == null) responderConta("", ""); else google.autorizar(email, new Google.Fim() { @Override public void fim(String e, String erro) { responderConta(e, erro); } });
         } else if (pedido == PEDE_DESTINO) {
             final byte[] b = destinoDados;
             final int id = destinoId;
@@ -205,6 +215,12 @@ public final class MainActivity extends Activity {
             } }.start();
         }
     }
+
+    private void responderConta(String email, String erro) {
+        try { responder(contaId, new JSONObject().put("email", email).put("erro", erro)); } catch (JSONException e) { Log.e("Prumodraw", "conta", e); }
+    }
+
+    private void responder(int id, JSONObject o) { js("window.__resposta(" + id + "," + o + ")"); }
 
     /** O que outro app mandou: uma imagem para riscar ou um desenho do Excalidraw. */
     private void entregar() {
@@ -315,6 +331,24 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void barras(final String cor, final boolean claro) {
             prefs.edit().putString("barra", cor).putBoolean("claro", claro).apply();
             runOnUiThread(new Runnable() { @Override public void run() { pintar(cor, claro); } });
+        }
+
+        @JavascriptInterface public String conta() { return google.conta(); }
+
+        @JavascriptInterface public void entrar(final int id) {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                contaId = id;
+                try { startActivityForResult(google.escolherConta(), PEDE_CONTA); }
+                catch (ActivityNotFoundException e) { responderConta("", "Este aparelho não tem os serviços do Google."); }
+            } });
+        }
+
+        @JavascriptInterface public void sair() { google.sair(); }
+
+        @JavascriptInterface public void http(final int id, final String metodo, final String url, final String corpo, final String tipo) {
+            rede.execute(new Runnable() { @Override public void run() {
+                try { responder(id, google.pedir(metodo, url, corpo, tipo)); } catch (JSONException e) { Log.e("Prumodraw", "http", e); }
+            } });
         }
 
         @JavascriptInterface public void pronto() { runOnUiThread(new Runnable() { @Override public void run() { pronto = true; entregar(); } }); }

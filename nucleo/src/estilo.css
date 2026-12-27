@@ -227,3 +227,12 @@ input::placeholder { color: var(--suave); opacity: 1; }
   .previa { min-height: 180px; } .previa img { max-height: 200px; }
   .exportar footer { flex-wrap: wrap; padding: 12px 14px; } .exportar footer span { flex-basis: 100%; } .exportar footer .botao { flex: 1; padding: 0 8px; }
 }
+
+/* Google Drive */
+.lacre { height: 100%; padding: 0 11px; display: flex; align-items: center; gap: 7px; background: var(--destaque); color: var(--sobre); font-weight: 700; }
+.penuvem { border-top: 1px solid var(--linha); padding: 14px 16px; }
+.penuvem b, .penuvem span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.penuvem span { color: var(--suave); font-size: 12px; margin-top: 3px; }
+.conta { display: flex; align-items: center; gap: 13px; }
+.conta b, .conta small { display: block; overflow-wrap: anywhere; }
+.conta small { color: var(--suave); }

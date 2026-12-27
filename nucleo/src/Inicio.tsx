@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { zipSync, unzipSync, strFromU8, strToU8 } from 'fflate';
-import { ChevronDown, ChevronRight, Copy, Ellipsis, FileUp, FolderInput, FolderPlus, House, ImagePlus, Pencil, Plus, RotateCcw, Search, Settings, Star, Trash2, Workflow, TabletSmartphone, Image as Img, Smartphone } from 'lucide-react';
+import { ChevronDown, ChevronRight, Copy, Ellipsis, FileUp, FolderInput, FolderPlus, House, ImagePlus, Pencil, Plus, RotateCcw, Search, Settings, Star, Trash2, Workflow, Image as Img } from 'lucide-react';
 import { criar, excluir, gravarMini, lerDesenho, lerMini, mudar, mudarConfig, mudarDesenho, nomeLivre, paraLixeira, quando, useAcervo, type Desenho, type Tipo } from './acervo';
 import type { Acoes } from './App';
 import { deTexto, miniatura, paraTexto } from './cena';
 import { Marca } from './Icone';
 import { LETRAS } from './letras';
+import { CartaoNuvem, Lacre, PeNuvem, Situacao, useLugar } from './Nuvem';
 import { plataforma } from './plataforma';
 import { SLOTS, TEMAS, temaDe, type Tema } from './temas';
 import { avisar, Botao, Chave, confirmar, menu, pegarArquivo, perguntar, tentar, useLargura } from './ui';
@@ -16,7 +17,7 @@ const CORES_PASTA = ['roxo', 'amarelo', 'verde', 'azul', 'rosa', 'laranja', 'ver
 export const IconeTipo = ({ tipo, t = 16 }: { tipo: Tipo; t?: number }) => tipo === 'fluxo' ? <Workflow size={t} /> : tipo === 'imagem' ? <Img size={t} /> : <Pencil size={t} />;
 
 export function Inicio({ secao, setSecao, tema, acoes, trocaTema }: { secao: Secao; setSecao: (s: Secao) => void; tema: Tema; acoes: Acoes; trocaTema: (t: string) => void }) {
-  const a = useAcervo(), celular = useLargura() < 720;
+  const a = useAcervo(), celular = useLargura() < 720, lugar = useLugar();
   const [busca, setBusca] = useState(''), [pasta, setPasta] = useState<string | null>(null), [abertas, setAbertas] = useState<Record<string, boolean>>({});
   const vivos = a.desenhos.filter(d => !d.lixo).sort((x, y) => y.mexido - x.mexido), lixo = a.desenhos.filter(d => d.lixo);
   const q = busca.trim().toLowerCase();
@@ -81,10 +82,11 @@ export function Inicio({ secao, setSecao, tema, acoes, trocaTema }: { secao: Sec
         {vivos.filter(d => !d.pasta).map(d => <button key={d.id} className="folha solta" onClick={() => acoes.ir(d.id)}><IconeTipo tipo={d.tipo} /><span>{d.nome}</span></button>)}
         {!vivos.length && !a.pastas.length && <p className="dica">Os desenhos que você criar aparecem aqui.</p>}
       </div>
+      <PeNuvem />
     </aside>}
     <main>
       <div className="topo">
-        <div><h1>{titulo}</h1>{secao !== 'config' && <p>{lista.length === 1 ? '1 desenho' : `${lista.length} desenhos`}{secao === 'lixeira' ? ' · saem de vez depois de 30 dias' : ' neste aparelho'}</p>}</div>
+        <div><h1>{titulo}</h1>{secao !== 'config' && <p>{lista.length === 1 ? '1 desenho' : `${lista.length} desenhos`}{secao === 'lixeira' ? ' · saem de vez depois de 30 dias' : ` ${lugar}`}</p>}</div>
         {secao !== 'config' && <>
           <label className="busca"><Search size={17} /><input value={busca} placeholder="Buscar" aria-label="Buscar desenho" onChange={e => setBusca(e.target.value)} /></label>
           {secao === 'lixeira' ? lixo.length > 0 && <button className="botao" onClick={async () => { if (await confirmar('Esvaziar a lixeira?', 'Os desenhos dela não poderão ser recuperados.', 'Esvaziar')) for (const d of lixo) await excluir(d.id); }}><Trash2 size={17} />Esvaziar</button>
@@ -106,7 +108,7 @@ export function Inicio({ secao, setSecao, tema, acoes, trocaTema }: { secao: Sec
         {!lista.length && <p className="vazio">{q ? 'Nenhum desenho com esse nome.' : secao === 'lixeira' ? 'A lixeira está vazia.' : secao === 'favoritos' ? 'Toque nos três pontos de um desenho para favoritar.' : 'Nenhum desenho por aqui ainda. Escolha um começo acima.'}</p>}
       </>}
     </main>
-    <footer className="estado"><b><TabletSmartphone size={14} />Neste aparelho</b><span>tudo salvo</span><span className="vao" /><span>{vivos.length === 1 ? '1 desenho' : `${vivos.length} desenhos`}</span><span>{tema.nome}</span></footer>
+    <footer className="estado"><Lacre /><Situacao /><span className="vao" /><span>{vivos.length === 1 ? '1 desenho' : `${vivos.length} desenhos`}</span><span>{tema.nome}</span></footer>
   </div>;
 }
 
@@ -152,7 +154,8 @@ function Config({ tema, trocaTema }: { tema: Tema; trocaTema: (t: string) => voi
       <Chave nome="Pontos no fundo" dica="ajudam a alinhar; não saem na exportação" valor={c.pontos} muda={v => mudarConfig({ pontos: v })} />
     </section>
     <section><h2>Letra dos desenhos</h2><div className="letras">{LETRAS.map(l => <button key={l.id} className={c.letra === l.id ? 'ativo' : ''} aria-pressed={c.letra === l.id} style={{ fontFamily: l.familia, fontSize: l.t }} onClick={() => mudarConfig({ letra: l.id })}>{l.nome}</button>)}</div></section>
-    <section><h2>Arquivos</h2><p>Os desenhos ficam só neste aparelho. Se desinstalar o app, eles vão junto: guarde uma cópia de vez em quando.</p>
+    <CartaoNuvem />
+    <section><h2>Cópia de segurança</h2><p>Um arquivo .zip com todos os desenhos, para guardar onde quiser.</p>
       <div className="lado"><button className="botao" onClick={copia}>Guardar cópia de tudo</button><button className="botao" onClick={volta}>Restaurar cópia</button></div></section>
     <section><h2>Sobre</h2><p>Prumodraw {__VERSAO__}. Feito sobre o <b>Excalidraw</b>, de licença MIT.</p></section>
   </div>;

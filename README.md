@@ -6,14 +6,25 @@ Desenho à mão, fluxogramas e anotações em cima de imagens, no tablet e no ce
 
 ![Fluxograma com as formas ligadas](docs/prints/02-fluxograma.png)
 
-Feito sobre o [Excalidraw](https://github.com/excalidraw/excalidraw), com outra interface: ferramentas ao alcance do polegar, seis temas e tudo guardado no aparelho.
+Feito sobre o [Excalidraw](https://github.com/excalidraw/excalidraw), com outra interface: ferramentas ao alcance do polegar, seis temas e os desenhos sincronizados pelo seu Google Drive.
 
 ## Instalar
 
 1. Baixe o [Prumodraw.apk](https://github.com/jhonatanffelipe/prumodraw/raw/download/Prumodraw.apk) (2 MB) no aparelho.
 2. Abra o arquivo e permita a instalação de fontes desconhecidas.
 
-Requisitos: Android 8 ou superior e Android System WebView 90 ou mais novo. O app não pede nenhuma permissão, nem de internet.
+Requisitos: Android 8 ou superior e Android System WebView 90 ou mais novo. A única permissão é a de internet, usada só para o Google Drive.
+
+## Google Drive
+
+Toque em **Entrar com o Google** e escolha a conta. Na primeira vez, dê nome à pasta; nos outros aparelhos, ela é achada sozinha.
+
+- Os desenhos ficam nessa pasta, como arquivos `.excalidraw`, com as mesmas subpastas do app.
+- Sem internet, tudo continua funcionando; as mudanças vão quando a conexão voltar.
+- O mesmo desenho mexido em dois aparelhos é juntado risco por risco: nada é sobrescrito.
+- O app só enxerga a pasta que ele criou, nada mais do seu Drive. Você pode mover e renomear essa pasta no próprio Drive.
+
+Entrar é opcional. Veja a [política de privacidade](PRIVACIDADE.md).
 
 ## Desenhar
 
@@ -59,8 +70,9 @@ As cores do desenho acompanham o tema: o que é claro no Drácula fica escuro no
 
 ## Limites desta versão
 
-- Os desenhos ficam só no aparelho, e desinstalar o app apaga tudo. Use **Configurações › Guardar cópia de tudo**.
-- Ainda não há login nem sincronização com Google Drive ou OneDrive.
+- Sem entrar no Google Drive, os desenhos ficam só no aparelho e somem com o app.
+- A sincronização acontece com o app aberto, não em segundo plano.
+- Ainda não há OneDrive.
 - Ainda não há tabelas de banco de dados com relacionamentos.
 - Ainda não há versão desktop.
 
@@ -69,15 +81,17 @@ As cores do desenho acompanham o tema: o que é claro no Drácula fica escuro no
 | Pasta | Papel |
 | --- | --- |
 | [`nucleo`](nucleo) | O app inteiro: interface, desenho, temas e exportação, em React e TypeScript |
-| [`android`](android) | A casca do APK, em Java: arquivos, câmera, compartilhamento e assinatura |
+| [`android`](android) | A casca do APK, em Java: arquivos, câmera, compartilhamento e conta Google |
 | [`desktop`](desktop) | O lugar da versão para Windows |
 | [`testes`](testes) | Verificações e prints |
+
+[`sincronia.ts`](nucleo/src/sincronia.ts) decide o que enviar e baixar, e [`juntar.ts`](nucleo/src/juntar.ts) une duas versões de um desenho. O login usa as contas do próprio Android, em [`Google.java`](android/java/br/com/jhonatan/prumodraw/Google.java): não há senha nem chave no código.
 
 O núcleo só fala com o aparelho por [`plataforma.ts`](nucleo/src/plataforma.ts). É essa separação que deixa a versão desktop usar o mesmo desenho.
 
 ## Testes
 
-`python3 testes/testar.py` faz 41 verificações da interface em um navegador, com a mesma montagem que vai no APK e uma ponte Android de mentira. `python3 testes/prints.py` refaz os prints. Os dois pedem Google Chrome e Playwright.
+`python3 testes/testar.py` faz 41 verificações da interface em um navegador, com a mesma montagem que vai no APK e uma ponte Android de mentira. `python3 testes/nuvem.py` faz mais 24, com dois aparelhos e um Google Drive de mentira. `python3 testes/prints.py` refaz os prints. Os três pedem Google Chrome e Playwright.
 
 ## Gerar o APK
 
@@ -87,7 +101,7 @@ Em um Ubuntu 24.04, com Node 22 e os pacotes `aapt apksigner zipalign dalvik-exc
 SDK=/pasta/com/android-34 scripts/apk.sh
 ```
 
-Sem `CHAVE` e `SENHA`, o APK sai com uma assinatura de teste, que não atualiza por cima da oficial.
+Sem `CHAVE` e `SENHA`, o APK sai com uma assinatura de teste, que não atualiza por cima da oficial e que o Google Drive não reconhece.
 
 ## Licença
 

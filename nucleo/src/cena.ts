@@ -9,6 +9,8 @@ type Q = any;
 
 const sorteio = () => Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 10);
 const nova = (e: any, m: any) => newElementWith(e, m);
+/** Muda sem contar como edição: trocar de tema não pode parecer um desenho novo para a sincronização. */
+const tinge = (e: any, m: any) => ({ ...e, ...m });
 
 // ── arquivo ────────────────────────────────────────────────────────
 
@@ -24,7 +26,7 @@ export function deTexto(texto: string, tema: Tema): { elements: El[]; files: Bin
   const j = JSON.parse(texto);
   if (!Array.isArray(j?.elements)) throw new Error('Este arquivo não é um desenho do Excalidraw.');
   const els = restoreElements(j.elements, null, { repairBindings: true }) as El[];
-  return { elements: trocarCores(els, temaDe(j.prumodraw?.tema ?? 'excalidraw'), tema, nova), files: j.files ?? {} };
+  return { elements: trocarCores(els, temaDe(j.prumodraw?.tema ?? 'excalidraw'), tema, tinge), files: j.files ?? {} };
 }
 
 /** Para abrir em excalidraw.com: cores e letras que ele conhece. */
@@ -34,7 +36,7 @@ export function paraExcalidraw(els: readonly El[], files: BinaryFiles, tema: Tem
 }
 
 export function repintar(api: Api, de: Tema, para: Tema) {
-  api.updateScene({ elements: trocarCores(api.getSceneElementsIncludingDeleted(), de, para, nova), captureUpdate: CaptureUpdateAction.NEVER });
+  api.updateScene({ elements: trocarCores(api.getSceneElementsIncludingDeleted(), de, para, tinge), captureUpdate: CaptureUpdateAction.NEVER });
 }
 
 // ── formas de fluxo ────────────────────────────────────────────────
@@ -196,7 +198,7 @@ export const medida = (els: readonly El[], escala: number) => { if (!els.length)
 
 const cenario = (els: readonly El[], o: Pick<Opcoes, 'fundo' | 'formato'>, tema: Tema) => {
   const t = o.fundo === 'claro' ? CLARO : tema;
-  return { elements: trocarCores(els, tema, t, nova) as Q, appState: { exportBackground: o.fundo !== 'transparente' || o.formato === 'pdf', viewBackgroundColor: o.fundo === 'transparente' ? '#ffffff' : t.fundo, exportWithDarkMode: false } };
+  return { elements: trocarCores(els, tema, t, tinge) as Q, appState: { exportBackground: o.fundo !== 'transparente' || o.formato === 'pdf', viewBackgroundColor: o.fundo === 'transparente' ? '#ffffff' : t.fundo, exportWithDarkMode: false } };
 };
 
 export function quadro(els: readonly El[], files: BinaryFiles, o: Pick<Opcoes, 'fundo' | 'formato'>, tema: Tema, escala: number, maximo?: number): Promise<HTMLCanvasElement> {

@@ -19,6 +19,15 @@ export interface Plataforma {
   /** Imagem ou desenho que outro app mandou para cá. */
   aoReceber(f: (r: Recebido) => void): void;
   aoVoltar(f: () => boolean): void;
+  /** Conta Google do aparelho. Quem não tiver fica só com o acervo local. */
+  nuvem?: {
+    conta(): Promise<string>;
+    /** Abre a escolha de conta. Resolve com '' se a pessoa desistir. */
+    entrar(): Promise<string>;
+    sair(): Promise<void>;
+    /** Pedido ao Google já com a autorização. `status` 0 é falta de rede. */
+    http(metodo: string, url: string, corpo: string | null, tipo: string | null): Promise<{ status: number; corpo: string; local: string }>;
+  };
 }
 
 interface Ponte {
@@ -26,6 +35,7 @@ interface Ponte {
   salvarComo(id: number, nome: string, tipo: string, base64: string): void;
   compartilhar(nome: string, tipo: string, base64: string): boolean;
   colarImagem(): string | null; barras(cor: string, claro: boolean): void; pronto(): void;
+  conta(): string; entrar(id: number): void; sair(): void; http(id: number, metodo: string, url: string, corpo: string | null, tipo: string | null): void;
 }
 
 const base64 = (b: Blob) => new Promise<string>((ok, erro) => {
@@ -40,8 +50,17 @@ function android(p: Ponte): Plataforma {
   let n = 0;
   const w = window as any;
   w.__salvo = (id: number, ok: boolean) => { espera.get(id)?.(ok); espera.delete(id); };
+  const pedidos = new Map<number, (r: any) => void>();
+  w.__resposta = (id: number, r: any) => { pedidos.get(id)?.(r); pedidos.delete(id); };
+  const pede = <T>(f: (id: number) => void) => new Promise<T>(ok => { const id = ++n; pedidos.set(id, ok); f(id); });
   return {
     nome: 'android',
+    nuvem: {
+      conta: async () => p.conta(),
+      entrar: async () => { const r = await pede<{ email: string; erro: string }>(id => p.entrar(id)); if (r.erro) throw new Error(r.erro); return r.email; },
+      sair: async () => p.sair(),
+      http: (m, u, c, t) => pede(id => p.http(id, m, u, c, t)),
+    },
     ler: async a => p.ler(a),
     gravar: async (a, t) => { if (!p.gravar(a, t)) throw new Error('Não consegui gravar. O aparelho pode estar sem espaço.'); },
     apagar: async a => p.apagar(a),

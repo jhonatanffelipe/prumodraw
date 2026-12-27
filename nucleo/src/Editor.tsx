@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CaptureUpdateAction, Excalidraw, hashElementsVersion } from '@excalidraw/excalidraw';
 import type { AppState, BinaryFiles } from '@excalidraw/excalidraw/types';
-import { Circle, ClipboardPaste, Diamond, Download, Ellipsis, Eraser, Hand, Highlighter, House, Image as Img, Maximize, Minus, MousePointer2, MoveUpRight, Pencil, Plus, Redo2, SlidersHorizontal, Square, TabletSmartphone, Trash2, Type, Undo2, Workflow, X } from 'lucide-react';
+import { Circle, ClipboardPaste, Diamond, Download, Ellipsis, Eraser, Hand, Highlighter, House, Image as Img, Maximize, Minus, MousePointer2, MoveUpRight, Pencil, Plus, Redo2, SlidersHorizontal, Square, Trash2, Type, Undo2, Workflow, X } from 'lucide-react';
 import { gravarDesenho, gravarMini, lerDesenho, mudar, mudarConfig, mudarDesenho, nomeLivre, paraLixeira, useAcervo, ver, type Desenho } from './acervo';
 import type { Acoes } from './App';
 import { alvoDe, deTexto, miniatura, paraTexto, porImagem, porPeca, repintar, type Api, type El, type Lado } from './cena';
 import { Exportar } from './Exportar';
 import { IconeTipo } from './Inicio';
 import { CoresRapidas, Painel } from './Painel';
+import { igual, juntar, type Base } from './juntar';
+import { Lacre } from './Nuvem';
 import { plataforma } from './plataforma';
+import { usarEditor } from './sincronia';
 import type { Tema } from './temas';
 import { avisar, Botao, comoUrl, menu, pegarArquivo, perguntar, tentar, useLargura } from './ui';
 
@@ -60,6 +63,24 @@ export function Editor({ desenho, tema, acoes }: { desenho: Desenho; tema: Tema;
     const t = r.tema;
     await miniatura(r.api.getSceneElements() as readonly El[], r.api.getFiles(), t).then(s => gravarMini(desenho.id, t.id, s)).catch(e => console.error('miniatura', e));
   }, []);
+
+  // Outro aparelho mudou este desenho: junta com o que está na tela, sem interromper um traço.
+  useEffect(() => {
+    if (!api) return;
+    const uso = { id: desenho.id, guardar, aplicar: async (texto: string, antes: Base) => {
+      for (let i = 0; i < 100 && (api.getAppState().cursorButton === 'down' || api.getAppState().editingTextElement); i++) await new Promise(ok => setTimeout(ok, 200));
+      const d = deTexto(texto, r.tema), todos = api.getSceneElementsIncludingDeleted() as readonly El[], aqui = todos.filter(e => !e.isDeleted);
+      const juntos = juntar(aqui as any[], d.elements as any[], antes) as El[], ids = new Set(juntos.map(e => e.id));
+      const mudouAqui = !igual(aqui as any[], antes);
+      api.addFiles(Object.values(d.files));
+      const cena = [...juntos, ...todos.filter(e => !ids.has(e.id)).map(e => e.isDeleted ? e : { ...e, isDeleted: true })];
+      api.updateScene({ elements: cena as any, captureUpdate: CaptureUpdateAction.NEVER });
+      r.mini = 1;
+      if (!mudouAqui) { clearTimeout(r.relogio); r.sujo = false; r.versao = hashElementsVersion(api.getSceneElementsIncludingDeleted()); setSalvo('salvo'); }
+    } };
+    usarEditor(uso);
+    return () => usarEditor(null);
+  }, [api]);
 
   const sair = async (f: () => void) => { await guardar(); await fotografar(); f(); };
   useEffect(() => {
@@ -229,7 +250,7 @@ export function Editor({ desenho, tema, acoes }: { desenho: Desenho; tema: Tema;
       <nav className="ferramentas" aria-label="Ferramentas">{FERRAMENTAS.filter(f => f && ['selection', 'freedraw', 'eraser', 'rectangle', 'arrow', 'text', 'imagem', 'fluxo'].includes(f[0])).map(f => botao(f!))}
         <Botao nome="Mais ferramentas" icone={<Ellipsis size={20} />} ativo={['hand', 'marca', 'ellipse', 'diamond', 'line'].includes(ferr)} faz={e => menu(e, [...FERRAMENTAS.filter(f => f && ['hand', 'marca', 'ellipse', 'diamond', 'line'].includes(f[0])).map(f => { const [id, nome, I] = f!; return { nome, icone: <I size={16} />, marcado: ferr === id, faz: () => usar(id) }; }), null, { nome: 'Cor, traço e letra', icone: <SlidersHorizontal size={16} />, faz: () => setGaveta(true) }])} /></nav>
     </div>}
-    {!celular && <footer className="estado"><b><TabletSmartphone size={14} />Neste aparelho</b>{desenho.pasta && <span>{desenho.pasta}</span>}<span className={salvo}>{salvo === 'salvo' ? 'salvo' : salvo === 'salvando' ? 'salvando…' : 'não salvou'}</span><span className="vao" />
+    {!celular && <footer className="estado"><Lacre />{desenho.pasta && <span>{desenho.pasta}</span>}<span className={salvo}>{salvo === 'salvo' ? 'salvo' : salvo === 'salvando' ? 'salvando…' : 'não salvou'}</span><span className="vao" />
       <span>{(n => n === 1 ? '1 item' : `${n} itens`)(els.filter(e => !('containerId' in e && e.containerId)).length)}</span>
       {st && <span className="zoom"><button aria-label="Diminuir" onClick={() => zoom(Math.max(0.1, st.zoom.value / 1.2))}><Minus size={14} /></button><button aria-label="Voltar a 100%" onClick={() => zoom(1)}>{Math.round(st.zoom.value * 100)}%</button><button aria-label="Aumentar" onClick={() => zoom(Math.min(20, st.zoom.value * 1.2))}><Plus size={14} /></button></span>}</footer>}
     {exporta && api && <Exportar api={api} nome={desenho.nome} tema={tema} fecha={() => setExporta(false)} />}

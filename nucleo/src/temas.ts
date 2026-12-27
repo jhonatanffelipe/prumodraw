@@ -60,6 +60,10 @@ export function trocarCores<T extends { strokeColor: string; backgroundColor: st
   });
 }
 
+/** Troca as cores sem contar como mudança do desenho: tema é de cada aparelho. */
+export const recolorir = <T extends { strokeColor: string; backgroundColor: string }>(els: readonly T[], de = 'excalidraw', para = 'excalidraw') =>
+  trocarCores(els, temaDe(de), temaDe(para), (e, m) => ({ ...e, ...m }));
+
 export function vestir(t: Tema) {
   const r = document.documentElement;
   for (const k of ['fundo', 'barra', 'linha', 'sel', 'texto', 'suave', 'apagado', 'destaque', 'sobre'] as const) r.style.setProperty('--' + k, t[k]);
